@@ -1,344 +1,371 @@
-<!-- * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * -->
-<!-- * * * * * * * * * * * The content below * * * * * * * * * * * -->
-<!-- * * * * * * * * * * is only a placeholder * * * * * * * * * * -->
-<!-- * * * * * * * * * * and can be replaced.  * * * * * * * * * * -->
-<!-- * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * -->
-<!-- * * * * * * * * * Delete the template below * * * * * * * * * -->
-<!-- * * * * * * * to get started with your project! * * * * * * * -->
-<!-- * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * -->
+@if (isCopiesPage()) {
+  <div class="page-shell copies-page">
+    <button class="back-button" type="button" (click)="goHome()">← Volver al inicio</button>
+    <header class="topbar legal-topbar">
+      <a class="brand" href="#" (click)="goHome(); $event.preventDefault()" aria-label="Papelería Sambori, inicio">
+        <span class="brand-mark" aria-hidden="true"><span class="brand-fold"></span></span>
+        <span class="brand-name">Papelería<br />Sambori</span>
+      </a>
+    </header>
+    <main class="copies-content">
+      <section class="copies-heading">
+        <p class="eyebrow">Fotocopias e impresión</p>
+        <h1>Solicita tus fotocopias</h1>
+        <p>Sube tus documentos, elige cómo quieres imprimirlos y los prepararemos en tienda.</p>
+      </section>
 
-<style>
-  :host {
-    --bright-blue: oklch(51.01% 0.274 263.83);
-    --electric-violet: oklch(53.18% 0.28 296.97);
-    --french-violet: oklch(47.66% 0.246 305.88);
-    --vivid-pink: oklch(69.02% 0.277 332.77);
-    --hot-red: oklch(61.42% 0.238 15.34);
-    --orange-red: oklch(63.32% 0.24 31.68);
+      <section class="copy-panel" aria-label="Configuración de fotocopias">
+        <label class="upload-zone" (dragover)="$event.preventDefault()" (drop)="handleCopyDrop($event)">
+          <input type="file" [accept]="acceptedCopyFormats" multiple (change)="handleCopyFileInput($event)" />
+          <span class="upload-icon" aria-hidden="true">↑</span>
+          <strong>Arrastra tus archivos aquí</strong>
+          <span>o <u>búscalos en tu dispositivo</u></span>
+          <small>Formatos permitidos: PDF, DOC, DOCX, JPG y PNG</small>
+        </label>
 
-    --gray-900: oklch(19.37% 0.006 300.98);
-    --gray-700: oklch(36.98% 0.014 302.71);
-    --gray-400: oklch(70.9% 0.015 304.04);
-
-    --red-to-pink-to-purple-vertical-gradient: linear-gradient(
-      180deg,
-      var(--orange-red) 0%,
-      var(--vivid-pink) 50%,
-      var(--electric-violet) 100%
-    );
-
-    --red-to-pink-to-purple-horizontal-gradient: linear-gradient(
-      90deg,
-      var(--orange-red) 0%,
-      var(--vivid-pink) 50%,
-      var(--electric-violet) 100%
-    );
-
-    --pill-accent: var(--bright-blue);
-
-    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-      Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
-      "Segoe UI Symbol";
-    box-sizing: border-box;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    display: block;
-    height: 100dvh;
-  }
-
-  h1 {
-    font-size: 3.125rem;
-    color: var(--gray-900);
-    font-weight: 500;
-    line-height: 100%;
-    letter-spacing: -0.125rem;
-    margin: 0;
-    font-family: "Inter Tight", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-      Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
-      "Segoe UI Symbol";
-  }
-
-  p {
-    margin: 0;
-    color: var(--gray-700);
-  }
-
-  main {
-    width: 100%;
-    min-height: 100%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    padding: 1rem;
-    box-sizing: inherit;
-    position: relative;
-  }
-
-  .angular-logo {
-    max-width: 9.2rem;
-  }
-
-  .content {
-    display: flex;
-    justify-content: space-around;
-    width: 100%;
-    max-width: 700px;
-    margin-bottom: 3rem;
-  }
-
-  .content h1 {
-    margin-top: 1.75rem;
-  }
-
-  .content p {
-    margin-top: 1.5rem;
-  }
-
-  .divider {
-    width: 1px;
-    background: var(--red-to-pink-to-purple-vertical-gradient);
-    margin-inline: 0.5rem;
-  }
-
-  .pill-group {
-    display: flex;
-    flex-direction: column;
-    align-items: start;
-    flex-wrap: wrap;
-    gap: 1.25rem;
-  }
-
-  .pill {
-    display: flex;
-    align-items: center;
-    --pill-accent: var(--bright-blue);
-    background: color-mix(in srgb, var(--pill-accent) 5%, transparent);
-    color: var(--pill-accent);
-    padding-inline: 0.75rem;
-    padding-block: 0.375rem;
-    border-radius: 2.75rem;
-    border: 0;
-    transition: background 0.3s ease;
-    font-family: var(--inter-font);
-    font-size: 0.875rem;
-    font-style: normal;
-    font-weight: 500;
-    line-height: 1.4rem;
-    letter-spacing: -0.00875rem;
-    text-decoration: none;
-    white-space: nowrap;
-  }
-
-  .pill:hover {
-    background: color-mix(in srgb, var(--pill-accent) 15%, transparent);
-  }
-
-  .pill-group .pill:nth-child(6n + 1) {
-    --pill-accent: var(--bright-blue);
-  }
-  .pill-group .pill:nth-child(6n + 2) {
-    --pill-accent: var(--electric-violet);
-  }
-  .pill-group .pill:nth-child(6n + 3) {
-    --pill-accent: var(--french-violet);
-  }
-
-  .pill-group .pill:nth-child(6n + 4),
-  .pill-group .pill:nth-child(6n + 5),
-  .pill-group .pill:nth-child(6n + 6) {
-    --pill-accent: var(--hot-red);
-  }
-
-  .pill-group svg {
-    margin-inline-start: 0.25rem;
-  }
-
-  .social-links {
-    display: flex;
-    align-items: center;
-    gap: 0.73rem;
-    margin-top: 1.5rem;
-  }
-
-  .social-links path {
-    transition: fill 0.3s ease;
-    fill: var(--gray-400);
-  }
-
-  .social-links a:hover svg path {
-    fill: var(--gray-900);
-  }
-
-  @media screen and (max-width: 650px) {
-    .content {
-      flex-direction: column;
-      width: max-content;
-    }
-
-    .divider {
-      height: 1px;
-      width: 100%;
-      background: var(--red-to-pink-to-purple-horizontal-gradient);
-      margin-block: 1.5rem;
-    }
-  }
-</style>
-
-<main class="main">
-  <div class="content">
-    <div class="left-side">
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 982 239"
-        fill="none"
-        class="angular-logo"
-      >
-        <g clip-path="url(#a)">
-          <path
-            fill="url(#b)"
-            d="M388.676 191.625h30.849L363.31 31.828h-35.758l-56.215 159.797h30.848l13.174-39.356h60.061l13.256 39.356Zm-65.461-62.675 21.602-64.311h1.227l21.602 64.311h-44.431Zm126.831-7.527v70.202h-28.23V71.839h27.002v20.374h1.392c2.782-6.71 7.2-12.028 13.255-15.956 6.056-3.927 13.584-5.89 22.503-5.89 8.264 0 15.465 1.8 21.684 5.318 6.137 3.518 10.964 8.673 14.319 15.382 3.437 6.71 5.074 14.81 4.992 24.383v76.175h-28.23v-71.92c0-8.019-2.046-14.237-6.219-18.819-4.173-4.5-9.819-6.791-17.102-6.791-4.91 0-9.328 1.063-13.174 3.272-3.846 2.128-6.792 5.237-9.001 9.328-2.046 4.009-3.191 8.918-3.191 14.728ZM589.233 239c-10.147 0-18.82-1.391-26.103-4.091-7.282-2.7-13.092-6.382-17.511-10.964-4.418-4.582-7.528-9.655-9.164-15.219l25.448-6.136c1.145 2.372 2.782 4.663 4.991 6.954 2.209 2.291 5.155 4.255 8.837 5.81 3.683 1.554 8.428 2.291 14.074 2.291 8.019 0 14.647-1.964 19.884-5.81 5.237-3.845 7.856-10.227 7.856-19.064v-22.665h-1.391c-1.473 2.946-3.601 5.892-6.383 9.001-2.782 3.109-6.464 5.645-10.965 7.691-4.582 2.046-10.228 3.109-17.101 3.109-9.165 0-17.511-2.209-25.039-6.545-7.446-4.337-13.42-10.883-17.757-19.474-4.418-8.673-6.628-19.473-6.628-32.565 0-13.091 2.21-24.301 6.628-33.383 4.419-9.082 10.311-15.955 17.839-20.7 7.528-4.746 15.874-7.037 25.039-7.037 7.037 0 12.846 1.145 17.347 3.518 4.582 2.373 8.182 5.236 10.883 8.51 2.7 3.272 4.746 6.382 6.137 9.327h1.554v-19.8h27.821v121.749c0 10.228-2.454 18.737-7.364 25.447-4.91 6.709-11.538 11.7-20.048 15.055-8.509 3.355-18.165 4.991-28.884 4.991Zm.245-71.266c5.974 0 11.047-1.473 15.302-4.337 4.173-2.945 7.446-7.118 9.573-12.519 2.21-5.482 3.274-12.027 3.274-19.637 0-7.609-1.064-14.155-3.274-19.8-2.127-5.646-5.318-10.064-9.491-13.255-4.174-3.11-9.329-4.746-15.384-4.746s-11.537 1.636-15.792 4.91c-4.173 3.272-7.365 7.772-9.492 13.418-2.128 5.727-3.191 12.191-3.191 19.392 0 7.2 1.063 13.745 3.273 19.228 2.127 5.482 5.318 9.736 9.573 12.764 4.174 3.027 9.41 4.582 15.629 4.582Zm141.56-26.51V71.839h28.23v119.786h-27.412v-21.273h-1.227c-2.7 6.709-7.119 12.191-13.338 16.446-6.137 4.255-13.747 6.382-22.748 6.382-7.855 0-14.81-1.718-20.783-5.237-5.974-3.518-10.72-8.591-14.075-15.382-3.355-6.709-5.073-14.891-5.073-24.464V71.839h28.312v71.921c0 7.609 2.046 13.664 6.219 18.083 4.173 4.5 9.655 6.709 16.365 6.709 4.173 0 8.183-.982 12.111-3.028 3.927-2.045 7.118-5.072 9.655-9.082 2.537-4.091 3.764-9.164 3.764-15.218Zm65.707-109.395v159.796h-28.23V31.828h28.23Zm44.841 162.169c-7.61 0-14.402-1.391-20.457-4.091-6.055-2.7-10.883-6.791-14.32-12.109-3.518-5.319-5.237-11.946-5.237-19.801 0-6.791 1.228-12.355 3.765-16.773 2.536-4.419 5.891-7.937 10.228-10.637 4.337-2.618 9.164-4.664 14.647-6.055 5.4-1.391 11.046-2.373 16.856-3.027 7.037-.737 12.683-1.391 17.102-1.964 4.337-.573 7.528-1.555 9.574-2.782 1.963-1.309 3.027-3.273 3.027-5.973v-.491c0-5.891-1.718-10.391-5.237-13.664-3.518-3.191-8.51-4.828-15.056-4.828-6.955 0-12.356 1.473-16.447 4.5-4.009 3.028-6.71 6.546-8.183 10.719l-26.348-3.764c2.046-7.282 5.483-13.336 10.31-18.328 4.746-4.909 10.638-8.59 17.511-11.045 6.955-2.455 14.565-3.682 22.912-3.682 5.809 0 11.537.654 17.265 2.045s10.965 3.6 15.711 6.71c4.746 3.109 8.51 7.282 11.455 12.6 2.864 5.318 4.337 11.946 4.337 19.883v80.184h-27.166v-16.446h-.9c-1.719 3.355-4.092 6.464-7.201 9.328-3.109 2.864-6.955 5.237-11.619 6.955-4.828 1.718-10.229 2.536-16.529 2.536Zm7.364-20.701c5.646 0 10.556-1.145 14.729-3.354 4.173-2.291 7.364-5.237 9.655-9.001 2.292-3.763 3.355-7.854 3.355-12.273v-14.155c-.9.737-2.373 1.391-4.5 2.046-2.128.654-4.419 1.145-7.037 1.636-2.619.491-5.155.9-7.692 1.227-2.537.328-4.746.655-6.628.901-4.173.572-8.019 1.472-11.292 2.781-3.355 1.31-5.973 3.11-7.855 5.401-1.964 2.291-2.864 5.318-2.864 8.918 0 5.237 1.882 9.164 5.728 11.782 3.682 2.782 8.51 4.091 14.401 4.091Zm64.643 18.328V71.839h27.412v19.965h1.227c2.21-6.955 5.974-12.274 11.292-16.038 5.319-3.763 11.456-5.645 18.329-5.645 1.555 0 3.355.082 5.237.163 1.964.164 3.601.328 4.91.573v25.938c-1.227-.41-3.109-.819-5.646-1.146a58.814 58.814 0 0 0-7.446-.49c-5.155 0-9.738 1.145-13.829 3.354-4.091 2.209-7.282 5.236-9.655 9.164-2.373 3.927-3.519 8.427-3.519 13.5v70.448h-28.312ZM222.077 39.192l-8.019 125.923L137.387 0l84.69 39.192Zm-53.105 162.825-57.933 33.056-57.934-33.056 11.783-28.556h92.301l11.783 28.556ZM111.039 62.675l30.357 73.803H80.681l30.358-73.803ZM7.937 165.115 0 39.192 84.69 0 7.937 165.115Z"
-          />
-          <path
-            fill="url(#c)"
-            d="M388.676 191.625h30.849L363.31 31.828h-35.758l-56.215 159.797h30.848l13.174-39.356h60.061l13.256 39.356Zm-65.461-62.675 21.602-64.311h1.227l21.602 64.311h-44.431Zm126.831-7.527v70.202h-28.23V71.839h27.002v20.374h1.392c2.782-6.71 7.2-12.028 13.255-15.956 6.056-3.927 13.584-5.89 22.503-5.89 8.264 0 15.465 1.8 21.684 5.318 6.137 3.518 10.964 8.673 14.319 15.382 3.437 6.71 5.074 14.81 4.992 24.383v76.175h-28.23v-71.92c0-8.019-2.046-14.237-6.219-18.819-4.173-4.5-9.819-6.791-17.102-6.791-4.91 0-9.328 1.063-13.174 3.272-3.846 2.128-6.792 5.237-9.001 9.328-2.046 4.009-3.191 8.918-3.191 14.728ZM589.233 239c-10.147 0-18.82-1.391-26.103-4.091-7.282-2.7-13.092-6.382-17.511-10.964-4.418-4.582-7.528-9.655-9.164-15.219l25.448-6.136c1.145 2.372 2.782 4.663 4.991 6.954 2.209 2.291 5.155 4.255 8.837 5.81 3.683 1.554 8.428 2.291 14.074 2.291 8.019 0 14.647-1.964 19.884-5.81 5.237-3.845 7.856-10.227 7.856-19.064v-22.665h-1.391c-1.473 2.946-3.601 5.892-6.383 9.001-2.782 3.109-6.464 5.645-10.965 7.691-4.582 2.046-10.228 3.109-17.101 3.109-9.165 0-17.511-2.209-25.039-6.545-7.446-4.337-13.42-10.883-17.757-19.474-4.418-8.673-6.628-19.473-6.628-32.565 0-13.091 2.21-24.301 6.628-33.383 4.419-9.082 10.311-15.955 17.839-20.7 7.528-4.746 15.874-7.037 25.039-7.037 7.037 0 12.846 1.145 17.347 3.518 4.582 2.373 8.182 5.236 10.883 8.51 2.7 3.272 4.746 6.382 6.137 9.327h1.554v-19.8h27.821v121.749c0 10.228-2.454 18.737-7.364 25.447-4.91 6.709-11.538 11.7-20.048 15.055-8.509 3.355-18.165 4.991-28.884 4.991Zm.245-71.266c5.974 0 11.047-1.473 15.302-4.337 4.173-2.945 7.446-7.118 9.573-12.519 2.21-5.482 3.274-12.027 3.274-19.637 0-7.609-1.064-14.155-3.274-19.8-2.127-5.646-5.318-10.064-9.491-13.255-4.174-3.11-9.329-4.746-15.384-4.746s-11.537 1.636-15.792 4.91c-4.173 3.272-7.365 7.772-9.492 13.418-2.128 5.727-3.191 12.191-3.191 19.392 0 7.2 1.063 13.745 3.273 19.228 2.127 5.482 5.318 9.736 9.573 12.764 4.174 3.027 9.41 4.582 15.629 4.582Zm141.56-26.51V71.839h28.23v119.786h-27.412v-21.273h-1.227c-2.7 6.709-7.119 12.191-13.338 16.446-6.137 4.255-13.747 6.382-22.748 6.382-7.855 0-14.81-1.718-20.783-5.237-5.974-3.518-10.72-8.591-14.075-15.382-3.355-6.709-5.073-14.891-5.073-24.464V71.839h28.312v71.921c0 7.609 2.046 13.664 6.219 18.083 4.173 4.5 9.655 6.709 16.365 6.709 4.173 0 8.183-.982 12.111-3.028 3.927-2.045 7.118-5.072 9.655-9.082 2.537-4.091 3.764-9.164 3.764-15.218Zm65.707-109.395v159.796h-28.23V31.828h28.23Zm44.841 162.169c-7.61 0-14.402-1.391-20.457-4.091-6.055-2.7-10.883-6.791-14.32-12.109-3.518-5.319-5.237-11.946-5.237-19.801 0-6.791 1.228-12.355 3.765-16.773 2.536-4.419 5.891-7.937 10.228-10.637 4.337-2.618 9.164-4.664 14.647-6.055 5.4-1.391 11.046-2.373 16.856-3.027 7.037-.737 12.683-1.391 17.102-1.964 4.337-.573 7.528-1.555 9.574-2.782 1.963-1.309 3.027-3.273 3.027-5.973v-.491c0-5.891-1.718-10.391-5.237-13.664-3.518-3.191-8.51-4.828-15.056-4.828-6.955 0-12.356 1.473-16.447 4.5-4.009 3.028-6.71 6.546-8.183 10.719l-26.348-3.764c2.046-7.282 5.483-13.336 10.31-18.328 4.746-4.909 10.638-8.59 17.511-11.045 6.955-2.455 14.565-3.682 22.912-3.682 5.809 0 11.537.654 17.265 2.045s10.965 3.6 15.711 6.71c4.746 3.109 8.51 7.282 11.455 12.6 2.864 5.318 4.337 11.946 4.337 19.883v80.184h-27.166v-16.446h-.9c-1.719 3.355-4.092 6.464-7.201 9.328-3.109 2.864-6.955 5.237-11.619 6.955-4.828 1.718-10.229 2.536-16.529 2.536Zm7.364-20.701c5.646 0 10.556-1.145 14.729-3.354 4.173-2.291 7.364-5.237 9.655-9.001 2.292-3.763 3.355-7.854 3.355-12.273v-14.155c-.9.737-2.373 1.391-4.5 2.046-2.128.654-4.419 1.145-7.037 1.636-2.619.491-5.155.9-7.692 1.227-2.537.328-4.746.655-6.628.901-4.173.572-8.019 1.472-11.292 2.781-3.355 1.31-5.973 3.11-7.855 5.401-1.964 2.291-2.864 5.318-2.864 8.918 0 5.237 1.882 9.164 5.728 11.782 3.682 2.782 8.51 4.091 14.401 4.091Zm64.643 18.328V71.839h27.412v19.965h1.227c2.21-6.955 5.974-12.274 11.292-16.038 5.319-3.763 11.456-5.645 18.329-5.645 1.555 0 3.355.082 5.237.163 1.964.164 3.601.328 4.91.573v25.938c-1.227-.41-3.109-.819-5.646-1.146a58.814 58.814 0 0 0-7.446-.49c-5.155 0-9.738 1.145-13.829 3.354-4.091 2.209-7.282 5.236-9.655 9.164-2.373 3.927-3.519 8.427-3.519 13.5v70.448h-28.312ZM222.077 39.192l-8.019 125.923L137.387 0l84.69 39.192Zm-53.105 162.825-57.933 33.056-57.934-33.056 11.783-28.556h92.301l11.783 28.556ZM111.039 62.675l30.357 73.803H80.681l30.358-73.803ZM7.937 165.115 0 39.192 84.69 0 7.937 165.115Z"
-          />
-        </g>
-        <defs>
-          <radialGradient
-            id="c"
-            cx="0"
-            cy="0"
-            r="1"
-            gradientTransform="rotate(118.122 171.182 60.81) scale(205.794)"
-            gradientUnits="userSpaceOnUse"
-          >
-            <stop stop-color="#FF41F8" />
-            <stop offset=".707" stop-color="#FF41F8" stop-opacity=".5" />
-            <stop offset="1" stop-color="#FF41F8" stop-opacity="0" />
-          </radialGradient>
-          <linearGradient
-            id="b"
-            x1="0"
-            x2="982"
-            y1="192"
-            y2="192"
-            gradientUnits="userSpaceOnUse"
-          >
-            <stop stop-color="#F0060B" />
-            <stop offset="0" stop-color="#F0070C" />
-            <stop offset=".526" stop-color="#CC26D5" />
-            <stop offset="1" stop-color="#7702FF" />
-          </linearGradient>
-          <clipPath id="a"><path fill="#fff" d="M0 0h982v239H0z" /></clipPath>
-        </defs>
-      </svg>
-      <h1>Hello, {{ title() }}</h1>
-      <p>Congratulations! Your app is running. 🎉</p>
-    </div>
-    <div class="divider" role="separator" aria-label="Divider"></div>
-    <div class="right-side">
-      <div class="pill-group">
-        @for (item of [
-          { title: 'Explore the Docs', link: 'https://angular.dev' },
-          { title: 'Learn with Tutorials', link: 'https://angular.dev/tutorials' },
-          { title: 'Prompt and best practices for AI', link: 'https://angular.dev/ai/develop-with-ai'},
-          { title: 'CLI Docs', link: 'https://angular.dev/tools/cli' },
-          { title: 'Angular Language Service', link: 'https://angular.dev/tools/language-service' },
-          { title: 'Angular DevTools', link: 'https://angular.dev/tools/devtools' },
-        ]; track item.title) {
-          <a
-            class="pill"
-            [href]="item.link"
-            target="_blank"
-            rel="noopener"
-          >
-            <span>{{ item.title }}</span>
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              height="14"
-              viewBox="0 -960 960 960"
-              width="14"
-              fill="currentColor"
-            >
-              <path
-                d="M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h280v80H200v560h560v-280h80v280q0 33-23.5 56.5T760-120H200Zm188-212-56-56 372-372H560v-80h280v280h-80v-144L388-332Z"
-              />
-            </svg>
-          </a>
+        @if (copyFormatError()) {
+          <p class="copy-error">{{ copyFormatError() }}</p>
         }
+
+        @if (copyFiles().length > 0) {
+          <div class="selected-files">
+            <h2>Archivos seleccionados</h2>
+            @for (file of copyFiles(); track file.name + file.size + $index) {
+              <div class="selected-file">
+                <span class="file-icon">▤</span>
+                <span class="file-name">{{ file.name }}<small>{{ (file.size / 1024 / 1024).toFixed(2) }} MB</small></span>
+                <button type="button" (click)="removeCopyFile($index)" [attr.aria-label]="'Quitar ' + file.name">×</button>
+              </div>
+            }
+          </div>
+        }
+
+        <div class="copy-options">
+          <fieldset>
+            <legend>Tamaño del papel</legend>
+            <label><input type="radio" name="copy-size" value="A4" [checked]="copySize() === 'A4'" (change)="copySize.set('A4')" /> A4</label>
+            <label><input type="radio" name="copy-size" value="A3" [checked]="copySize() === 'A3'" (change)="copySize.set('A3')" /> A3</label>
+          </fieldset>
+          <fieldset>
+            <legend>Color de impresión</legend>
+            <label><input type="radio" name="copy-colour" value="color" [checked]="copyColour() === 'color'" (change)="copyColour.set('color')" /> A color</label>
+            <label><input type="radio" name="copy-colour" value="bw" [checked]="copyColour() === 'bw'" (change)="copyColour.set('bw')" /> Blanco y negro</label>
+          </fieldset>
+        </div>
+
+        <button class="copy-submit" type="button" [disabled]="copyFiles().length === 0">Continuar con la solicitud</button>
+        <p class="copy-note">Por ahora esta pantalla solo prepara la solicitud. No se enviará ningún archivo.</p>
+      </section>
+    </main>
+    <footer class="contact-footer">
+      <div class="footer-inner">
+        <div class="footer-brand"><span class="footer-mark" aria-hidden="true">◆</span><div><strong>Papelería Sambori</strong><span>Siempre cerca de ti</span></div></div>
+        <div class="footer-contact"><a href="tel:613012120"><span class="contact-icon">☎</span> 613 012 120</a><a href="mailto:papereriasambori@gmail.com"><span class="contact-icon">✉</span> papereriasambori@gmail.com</a></div>
       </div>
-      <div class="social-links">
-        <a
-          href="https://github.com/angular/angular"
-          aria-label="Github"
-          target="_blank"
-          rel="noopener"
-        >
-          <svg
-            width="25"
-            height="24"
-            viewBox="0 0 25 24"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            alt="Github"
-          >
-            <path
-              d="M12.3047 0C5.50634 0 0 5.50942 0 12.3047C0 17.7423 3.52529 22.3535 8.41332 23.9787C9.02856 24.0946 9.25414 23.7142 9.25414 23.3871C9.25414 23.0949 9.24389 22.3207 9.23876 21.2953C5.81601 22.0377 5.09414 19.6444 5.09414 19.6444C4.53427 18.2243 3.72524 17.8449 3.72524 17.8449C2.61064 17.082 3.81137 17.0973 3.81137 17.0973C5.04697 17.1835 5.69604 18.3647 5.69604 18.3647C6.79321 20.2463 8.57636 19.7029 9.27978 19.3881C9.39052 18.5924 9.70736 18.0499 10.0591 17.7423C7.32641 17.4347 4.45429 16.3765 4.45429 11.6618C4.45429 10.3185 4.9311 9.22133 5.72065 8.36C5.58222 8.04931 5.16694 6.79833 5.82831 5.10337C5.82831 5.10337 6.85883 4.77319 9.2121 6.36459C10.1965 6.09082 11.2424 5.95546 12.2883 5.94931C13.3342 5.95546 14.3801 6.09082 15.3644 6.36459C17.7023 4.77319 18.7328 5.10337 18.7328 5.10337C19.3942 6.79833 18.9789 8.04931 18.8559 8.36C19.6403 9.22133 20.1171 10.3185 20.1171 11.6618C20.1171 16.3888 17.2409 17.4296 14.5031 17.7321C14.9338 18.1012 15.3337 18.8559 15.3337 20.0084C15.3337 21.6552 15.3183 22.978 15.3183 23.3779C15.3183 23.7009 15.5336 24.0854 16.1642 23.9623C21.0871 22.3484 24.6094 17.7341 24.6094 12.3047C24.6094 5.50942 19.0999 0 12.3047 0Z"
-            />
-          </svg>
-        </a>
-        <a
-          href="https://x.com/angular"
-          aria-label="X"
-          target="_blank"
-          rel="noopener"
-        >
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            alt="X"
-          >
-            <path
-              d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"
-            />
-          </svg>
-        </a>
-        <a
-          href="https://www.youtube.com/channel/UCbn1OgGei-DV7aSRo_HaAiw"
-          aria-label="Youtube"
-          target="_blank"
-          rel="noopener"
-        >
-          <svg
-            width="29"
-            height="20"
-            viewBox="0 0 29 20"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            alt="Youtube"
-          >
-            <path
-              fill-rule="evenodd"
-              clip-rule="evenodd"
-              d="M27.4896 1.52422C27.9301 1.96749 28.2463 2.51866 28.4068 3.12258C29.0004 5.35161 29.0004 10 29.0004 10C29.0004 10 29.0004 14.6484 28.4068 16.8774C28.2463 17.4813 27.9301 18.0325 27.4896 18.4758C27.0492 18.9191 26.5 19.2389 25.8972 19.4032C23.6778 20 14.8068 20 14.8068 20C14.8068 20 5.93586 20 3.71651 19.4032C3.11363 19.2389 2.56449 18.9191 2.12405 18.4758C1.68361 18.0325 1.36732 17.4813 1.20683 16.8774C0.613281 14.6484 0.613281 10 0.613281 10C0.613281 10 0.613281 5.35161 1.20683 3.12258C1.36732 2.51866 1.68361 1.96749 2.12405 1.52422C2.56449 1.08095 3.11363 0.76113 3.71651 0.596774C5.93586 0 14.8068 0 14.8068 0C14.8068 0 23.6778 0 25.8972 0.596774C26.5 0.76113 27.0492 1.08095 27.4896 1.52422ZM19.3229 10L11.9036 5.77905V14.221L19.3229 10Z"
-            />
-          </svg>
-        </a>
-      </div>
-    </div>
+    </footer>
   </div>
-</main>
+} @else if (isPrivacyPage()) {
+  <div class="page-shell legal-page">
+    <button class="back-button" type="button" (click)="goHome()">← Volver al inicio</button>
+    <header class="topbar legal-topbar">
+      <a class="brand" href="#" (click)="goHome(); $event.preventDefault()" aria-label="Papelería Sambori, inicio">
+        <span class="brand-mark" aria-hidden="true"><span class="brand-fold"></span></span>
+        <span class="brand-name">Papelería<br />Sambori</span>
+      </a>
+    </header>
+    <main class="legal-content">
+      <p class="eyebrow">Información legal</p>
+      <h1>Política de privacidad</h1>
+      <p class="legal-updated">Última actualización: 27 de octubre de 2026</p>
 
-<!-- * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * -->
-<!-- * * * * * * * * * * * The content above * * * * * * * * * * * * -->
-<!-- * * * * * * * * * * is only a placeholder * * * * * * * * * * * -->
-<!-- * * * * * * * * * * and can be replaced.  * * * * * * * * * * * -->
-<!-- * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * -->
-<!-- * * * * * * * * * * End of Placeholder  * * * * * * * * * * * * -->
-<!-- * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * -->
+      <div class="legal-notice">
+        <strong>Importante antes de publicar:</strong>
+        Esta política es un modelo informativo. Sustituye todos los campos entre corchetes
+        por los datos reales del titular y verifica que coinciden con los tratamientos que
+        realmente realiza Papelería Sambori.
+      </div>
 
+      <section class="legal-section">
+        <h2>1. Responsable del tratamiento</h2>
+        <p>El responsable del tratamiento de los datos personales es:</p>
+        <ul>
+          <li><strong>Titular:</strong> [NOMBRE O RAZÓN SOCIAL]</li>
+          <li><strong>NIF:</strong> [NIF/CIF]</li>
+          <li><strong>Domicilio:</strong> Moixent, Plaza Mayor n.º 22, España</li>
+          <li><strong>Correo electrónico:</strong> papereriasambori@gmail.com</li>
+          <li><strong>Teléfono:</strong> 613 012 120</li>
+        </ul>
+        <p>Para cualquier cuestión sobre privacidad o protección de datos puedes contactar a través de los medios anteriores.</p>
+      </section>
 
-<router-outlet />
+      <section class="legal-section">
+        <h2>2. Qué datos podemos tratar</h2>
+        <p>Dependiendo del servicio utilizado, podemos tratar los siguientes datos:</p>
+        <ul>
+          <li>Datos identificativos y de contacto: nombre, correo electrónico y teléfono.</li>
+          <li>Datos de solicitudes de libros, fotocopias o productos: título, autor, ISBN, archivo, observaciones y preferencias.</li>
+          <li>Datos de pedidos, incidencias y comunicaciones con la papelería.</li>
+          <li>Datos técnicos necesarios para la seguridad y funcionamiento de la web, como dirección IP, navegador, fecha y registros de errores.</li>
+        </ul>
+        <p>No solicites ni introduzcas datos especialmente protegidos si no son imprescindibles para el servicio.</p>
+      </section>
+
+      <section class="legal-section">
+        <h2>3. Finalidades y bases jurídicas</h2>
+        <p>Los datos se tratarán para las siguientes finalidades:</p>
+        <ul>
+          <li><strong>Gestionar consultas, encargos y solicitudes:</strong> ejecución de la relación solicitada por la persona usuaria y, cuando proceda, medidas precontractuales.</li>
+          <li><strong>Gestionar pedidos, entregas, facturación y obligaciones contables:</strong> ejecución del contrato y cumplimiento de obligaciones legales.</li>
+          <li><strong>Atender reclamaciones y prestar soporte:</strong> ejecución del servicio y, cuando corresponda, interés legítimo en gestionar la relación con clientes.</li>
+          <li><strong>Enviar comunicaciones comerciales:</strong> consentimiento previo, salvo los supuestos permitidos por la normativa para clientes existentes y productos similares, siempre con posibilidad de oposición.</li>
+          <li><strong>Proteger la web y prevenir usos fraudulentos:</strong> interés legítimo y cumplimiento de obligaciones de seguridad.</li>
+        </ul>
+        <p>No se tomarán decisiones automatizadas con efectos jurídicos o significativamente similares sobre las personas usuarias.</p>
+      </section>
+
+      <section class="legal-section">
+        <h2>4. Conservación de los datos</h2>
+        <p>Conservaremos los datos únicamente durante el tiempo necesario para cada finalidad. Como criterio general:</p>
+        <ul>
+          <li>Las consultas y solicitudes se conservarán mientras se gestionen y durante los plazos necesarios para atender posibles responsabilidades.</li>
+          <li>Los datos asociados a pedidos y facturación se conservarán durante los plazos exigidos por la normativa fiscal, mercantil y de consumidores.</li>
+          <li>Los datos tratados con consentimiento se conservarán hasta que se retire el consentimiento.</li>
+          <li>Los registros técnicos se conservarán durante el periodo imprescindible para seguridad, diagnóstico y defensa frente a usos abusivos.</li>
+        </ul>
+        <p>Al finalizar los plazos, los datos se suprimirán o se anonimizarán de forma segura.</p>
+      </section>
+
+      <section class="legal-section">
+        <h2>5. Destinatarios y encargados</h2>
+        <p>Los datos podrán comunicarse a administraciones públicas, juzgados, fuerzas y cuerpos de seguridad u otros terceros cuando exista una obligación legal. También podrán acceder a ellos proveedores que prestan servicios necesarios para la actividad, como alojamiento, mantenimiento, correo, copias de seguridad o gestión contable, siempre bajo contrato de encargo del tratamiento.</p>
+        <p>Antes de publicar esta política, debe completarse el inventario real de proveedores y comprobar dónde se alojan los datos. Si hubiera transferencias internacionales, se aplicarán las garantías previstas en el RGPD y se informará de ellas.</p>
+        <p>No vendemos datos personales ni los cedemos para publicidad de terceros.</p>
+      </section>
+
+      <section class="legal-section">
+        <h2>6. Derechos de las personas</h2>
+        <p>Puedes solicitar el acceso a tus datos, su rectificación, supresión, limitación del tratamiento, oposición y portabilidad cuando proceda. También puedes retirar un consentimiento en cualquier momento, sin que ello afecte a la licitud del tratamiento anterior.</p>
+        <p>Para ejercer tus derechos, escribe a <a href="mailto:papereriasambori@gmail.com">papereriasambori@gmail.com</a> indicando qué derecho deseas ejercer y aportando información suficiente para verificar tu identidad. Responderemos, como regla general, en el plazo máximo de un mes.</p>
+        <p>Si consideras que el tratamiento incumple la normativa, puedes presentar una reclamación ante la Agencia Española de Protección de Datos (<a href="https://www.aepd.es/" target="_blank" rel="noopener noreferrer">www.aepd.es</a>), sin perjuicio de cualquier otro recurso.</p>
+      </section>
+
+      <section class="legal-section">
+        <h2>7. Seguridad y confidencialidad</h2>
+        <p>Aplicamos medidas técnicas y organizativas razonables para proteger los datos frente a pérdida, alteración, acceso no autorizado o divulgación. Limitamos el acceso al personal y proveedores que lo necesitan y exigimos deberes de confidencialidad.</p>
+        <p>Ningún sistema conectado a internet es completamente invulnerable. Si se produjera una brecha de seguridad con riesgo para las personas, se actuará conforme a las obligaciones de notificación previstas en la normativa.</p>
+      </section>
+
+      <section class="legal-section">
+        <h2>8. Datos de menores</h2>
+        <p>La web no está dirigida específicamente a menores. Cuando sea necesario el consentimiento para tratar datos de una persona menor de 14 años, deberá prestarlo quien tenga su patria potestad o tutela, conforme a la normativa aplicable.</p>
+      </section>
+
+      <section class="legal-section">
+        <h2>9. Cambios en esta política</h2>
+        <p>Podemos actualizar esta política para reflejar cambios legales, técnicos o en nuestros servicios. Publicaremos la versión vigente en esta página e indicaremos la fecha de actualización. Si el cambio requiere consentimiento, lo solicitaremos de nuevo.</p>
+      </section>
+    </main>
+    <footer class="contact-footer">
+      <div class="footer-inner">
+        <div class="footer-brand"><span class="footer-mark" aria-hidden="true">◆</span><div><strong>Papelería Sambori</strong><span>Siempre cerca de ti</span></div></div>
+        <div class="footer-contact"><a href="tel:613012120"><span class="contact-icon">☎</span> 613 012 120</a><a href="mailto:papereriasambori@gmail.com"><span class="contact-icon">✉</span> papereriasambori@gmail.com</a></div>
+        <nav class="footer-legal" aria-label="Información legal"><a href="#" (click)="goHome(); $event.preventDefault()">Política de privacidad</a><a href="#">Política de cookies</a></nav>
+      </div>
+    </footer>
+  </div>
+} @else if (isBooksPage()) {
+  <div class="page-shell books-page">
+    <button class="back-button" type="button" (click)="goHome()">← Volver al inicio</button>
+    <header class="topbar">
+      <a class="brand" href="#" (click)="goHome(); $event.preventDefault()" aria-label="Papelería Sambori, inicio">
+        <span class="brand-mark" aria-hidden="true"><span class="brand-fold"></span></span>
+        <span class="brand-name">Papelería<br />Sambori</span>
+      </a>
+      <nav class="header-actions" aria-label="Navegación"></nav>
+    </header>
+
+    <main class="books-content">
+      <section class="books-heading">
+        <p class="eyebrow">Encargos de libros</p>
+        <h1>Encuentra tu próximo libro</h1>
+        <p>Busca por título, autor o ISBN y pídenos que lo preparemos en tienda.</p>
+        <form class="books-search" (submit)="$event.preventDefault(); searchBooks()">
+          <label class="sr-only" for="book-search">Buscar libros</label>
+          <input id="book-search" type="search" [value]="searchTerm()" (input)="searchTerm.set($any($event.target).value)" placeholder="Busca un título, autor o ISBN" />
+          <button type="submit">Buscar</button>
+        </form>
+      </section>
+
+      @if (error()) {
+        <p class="feedback error-feedback">{{ error() }}</p>
+      } @else if (requestMessage()) {
+        <p class="feedback success-feedback">{{ requestMessage() }}</p>
+      }
+
+      @if (loading()) {
+        <p class="empty-state">Buscando libros...</p>
+      } @else if (books().length === 0) {
+        <p class="empty-state">No hemos encontrado libros con esa búsqueda.</p>
+      } @else {
+        <section class="book-grid" aria-label="Resultados de libros">
+          @for (book of books(); track book.idProducto) {
+            <article class="book-card">
+              <div class="book-cover">
+                @if (book.isbn) {
+                  <img [src]="coverUrl(book)" [alt]="'Portada de ' + book.nombre" />
+                }
+                <span class="cover-fallback">SAMBORI</span>
+              </div>
+              <div class="book-info">
+                <p class="book-category">LIBROS</p>
+                <h2>{{ book.nombre }}</h2>
+                <p class="book-author">{{ book.autor || 'Autor no indicado' }}</p>
+                <p class="book-description">{{ book.descripcion }}</p>
+                <div class="book-bottom">
+                  <strong>{{ book.precio | number:'1.2-2' }} €</strong>
+                  <button type="button" (click)="requestBook(book)">Pedir en tienda</button>
+                </div>
+              </div>
+            </article>
+          }
+        </section>
+      }
+    </main>
+    <footer class="contact-footer">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <span class="footer-mark" aria-hidden="true">◆</span>
+          <div><strong>Papelería Sambori</strong><span>Siempre cerca de ti</span></div>
+        </div>
+        <div class="footer-contact">
+          <a href="tel:613012120"><span class="contact-icon">☎</span> 613 012 120</a>
+          <a href="mailto:papereriasambori@gmail.com"><span class="contact-icon">✉</span> papereriasambori@gmail.com</a>
+        </div>
+        <nav class="footer-legal" aria-label="Información legal">
+          <a href="#" (click)="openPrivacy(); $event.preventDefault()">Política de privacidad</a>
+          <a href="#">Política de cookies</a>
+        </nav>
+      </div>
+    </footer>
+  </div>
+} @else {
+<div class="page-shell">
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Papelería Sambori, inicio">
+      <span class="brand-mark" aria-hidden="true">
+        <span class="brand-fold"></span>
+      </span>
+      <span class="brand-name">Papelería<br />Sambori</span>
+    </a>
+
+    <label class="search-box">
+      <span class="sr-only">Buscar productos</span>
+      <input type="search" placeholder="¿Qué estás buscando?" />
+      <button type="button" aria-label="Buscar">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="10.8" cy="10.8" r="6.8"></circle>
+          <path d="m16 16 5 5"></path>
+        </svg>
+      </button>
+    </label>
+
+    <nav class="header-actions" aria-label="Acciones de usuario">
+      <button class="icon-button" type="button" aria-label="Mi cuenta">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="7.5" r="3.5"></circle>
+          <path d="M4.5 20c.5-3.6 3.1-5.8 7.5-5.8s7 2.2 7.5 5.8"></path>
+        </svg>
+      </button>
+      <button class="icon-button cart-button" type="button" aria-label="Carrito">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 4h2l2.1 10.1a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 1.9-1.5L21 7H6"></path>
+          <circle cx="9.5" cy="20" r="1.2"></circle>
+          <circle cx="18" cy="20" r="1.2"></circle>
+        </svg>
+      </button>
+    </nav>
+  </header>
+
+  <main class="content">
+    <section class="hero-card" aria-labelledby="welcome-title">
+      <div class="hero-copy">
+        <p class="eyebrow">Tu papelería de confianza</p>
+        <h1 id="welcome-title">Bienvenida</h1>
+        <p class="hero-description">
+          Bienvenida a Papelería Sambori<br />
+          con los mejores productos para<br class="desktop-break" /> tu día a día.
+        </p>
+        <button class="primary-button" type="button">Ver catálogo <span aria-hidden="true">→</span></button>
+      </div>
+      <div class="store-scene" aria-label="Ilustración de una papelería" role="img">
+        <div class="scene-window"></div>
+        <div class="leaf leaf-one"></div>
+        <div class="leaf leaf-two"></div>
+        <div class="leaf leaf-three"></div>
+        <div class="lamp"></div>
+        <div class="shelf shelf-back">
+          <i></i><i></i><i></i><i></i><i></i><i></i>
+        </div>
+        <div class="counter">
+          <span class="counter-logo">◆</span>
+          <span class="counter-shelf"></span>
+        </div>
+        <div class="plant-pot"></div>
+        <div class="plant-stem"></div>
+        <div class="table">
+          <span></span><b></b>
+        </div>
+      </div>
+    </section>
+
+    <section class="service-grid" aria-label="Servicios principales">
+      <article class="service-card copies-card">
+        <div class="service-art printer-art" aria-hidden="true">
+          <div class="art-circle"></div>
+          <div class="printer">
+            <div class="printer-top"></div>
+            <div class="printer-body"><span></span><span></span></div>
+          </div>
+          <div class="paper-stack"><i></i><i></i><i></i></div>
+        </div>
+        <div class="service-content">
+          <h2>Solicitar<br />Fotocopias</h2>
+          <p>Fotocopias e Impresión</p>
+          <button class="service-button" type="button" (click)="openCopies()">Subir archivo / Solicitar</button>
+        </div>
+      </article>
+
+      <article class="service-card books-card" (click)="openBooks()" role="button" tabindex="0" (keydown.enter)="openBooks()" (keydown.space)="openBooks(); $event.preventDefault()">
+        <div class="service-art books-art" aria-hidden="true">
+          <div class="art-circle"></div>
+          <div class="book book-one"></div>
+          <div class="book book-two"></div>
+          <div class="book book-three"></div>
+          <div class="book book-four"></div>
+        </div>
+        <div class="service-content">
+          <h2>Reservar<br />Libros</h2>
+          <p>Encargos de Libros</p>
+          <button class="service-button" type="button" (click)="openBooks()">Buscar / Reservar libro</button>
+        </div>
+      </article>
+    </section>
+  </main>
+  <footer class="contact-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <span class="footer-mark" aria-hidden="true">◆</span>
+        <div><strong>Papelería Sambori</strong><span>Siempre cerca de ti</span></div>
+      </div>
+      <div class="footer-contact">
+        <a href="tel:613012120"><span class="contact-icon">☎</span> 613 012 120</a>
+        <a href="mailto:papereriasambori@gmail.com"><span class="contact-icon">✉</span> papereriasambori@gmail.com</a>
+      </div>
+      <nav class="footer-legal" aria-label="Información legal">
+        <a href="#" (click)="openPrivacy(); $event.preventDefault()">Política de privacidad</a>
+        <a href="#">Política de cookies</a>
+      </nav>
+    </div>
+  </footer>
+</div>
+  }
