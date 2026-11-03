@@ -1,0 +1,165 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 170" width="100%" height="100%">
+  <defs>
+    <linearGradient id="photoPebble" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f5f2eb"/>
+      <stop offset="100%" stop-color="#e2ddd2"/>
+    </linearGradient>
+    <linearGradient id="lensGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3d3a36"/>
+      <stop offset="50%" stop-color="#201e1c"/>
+      <stop offset="100%" stop-color="#141312"/>
+    </linearGradient>
+    <linearGradient id="photoSky" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#e8c7b4"/>
+      <stop offset="60%" stop-color="#ebd8c8"/>
+      <stop offset="100%" stop-color="#f6efe7"/>
+    </linearGradient>
+    <linearGradient id="lensReflect" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#76a9b5" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#76a9b5" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="photoShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#22211f" flood-opacity="0.14"/>
+    </filter>
+  </defs>
+
+  <!-- Organic Warm Badge Backdrop -->
+  <path d="M 38 28 C 76 10, 150 16, 174 46 C 196 72, 184 126, 152 148 C 116 170, 46 164, 24 130 C 2 98, 4 46, 38 28 Z" fill="url(#photoPebble)"/>
+
+  <!-- Subtle Decorative Dots in background -->
+  <g fill="#c9c3b6" opacity="0.6">
+    <circle cx="152" cy="42" r="2"/>
+    <circle cx="162" cy="42" r="2"/>
+    <circle cx="172" cy="42" r="2"/>
+    <circle cx="152" cy="52" r="2"/>
+    <circle cx="162" cy="52" r="2"/>
+    <circle cx="172" cy="52" r="2"/>
+  </g>
+
+  <!-- Ground / Desk shadow -->
+  <ellipse cx="102" cy="148" rx="66" ry="8" fill="#22211f" opacity="0.08"/>
+
+  <!-- Main Photography Composition -->
+  <g filter="url(#photoShadow)">
+
+    <!-- Background Printed Photo 1 (Leaning right, landscape photo) -->
+    <g transform="translate(114, 52) rotate(14)">
+      <!-- Photo White Border Card -->
+      <rect x="0" y="0" width="56" height="68" rx="3" fill="#ffffff" stroke="#22211f" stroke-width="1.4"/>
+      <!-- Inner Landscape Photo Area -->
+      <rect x="5" y="5" width="46" height="46" fill="url(#photoSky)"/>
+      <!-- Mountains & Nature in print -->
+      <circle cx="36" cy="18" r="5" fill="#fdfaf6"/>
+      <polygon points="4,48 24,24 38,48" fill="#b96a54"/>
+      <polygon points="18,48 34,30 50,48" fill="#6f8272"/>
+      <polygon points="30,48 40,36 51,48" fill="#4d5f50"/>
+      <!-- Bottom polaroid caption line -->
+      <line x1="12" y1="58" x2="34" y2="58" stroke="#a49c90" stroke-width="1.2" stroke-linecap="round"/>
+    </g>
+
+    <!-- Background Printed Photo 2 (Leaning left, portrait) -->
+    <g transform="translate(74, 48) rotate(-10)">
+      <rect x="0" y="0" width="52" height="64" rx="3" fill="#fcfbf9" stroke="#22211f" stroke-width="1.4"/>
+      <!-- Inner Photo: Botanical / Sun motif -->
+      <rect x="4.5" y="4.5" width="43" height="43" fill="#e9e5dc"/>
+      <circle cx="26" cy="20" r="10" fill="#c89f6d" opacity="0.6"/>
+      <path d="M 26 47 Q 26 30 18 24 M 26 36 Q 34 32 36 26" stroke="#4d5f50" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <ellipse cx="18" cy="24" rx="5" ry="3" fill="#6f8272" transform="rotate(-30, 18, 24)"/>
+      <ellipse cx="36" cy="26" rx="4" ry="2.5" fill="#6f8272" transform="rotate(20, 36, 26)"/>
+    </g>
+
+    <!-- Modern Vintage Camera Body (Center-Left Foreground) -->
+    <g transform="translate(36, 68)">
+      <!-- Camera Strap Lug (Left) -->
+      <rect x="-3" y="18" width="4" height="7" rx="1.5" fill="#c89f6d"/>
+      <path d="M -3 21 Q -12 28 -8 44" stroke="#b96a54" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+
+      <!-- Camera Main Chassis (Black Textured Body) -->
+      <rect x="0" y="8" width="84" height="54" rx="6" fill="#22211f"/>
+      <!-- Textured Grip Area on Front -->
+      <rect x="0" y="14" width="84" height="42" fill="#2b2825"/>
+      <line x1="0" y1="14" x2="84" y2="14" stroke="#1a1817" stroke-width="1.2"/>
+      <line x1="0" y1="56" x2="84" y2="56" stroke="#1a1817" stroke-width="1.2"/>
+      <!-- Grip texture vertical micro-grooves -->
+      <g stroke="#22211f" stroke-width="1" opacity="0.4">
+        <line x1="6" y1="16" x2="6" y2="54"/>
+        <line x1="10" y1="16" x2="10" y2="54"/>
+        <line x1="14" y1="16" x2="14" y2="54"/>
+        <line x1="18" y1="16" x2="18" y2="54"/>
+      </g>
+
+      <!-- Camera Top Plate (Metallic Champagne / Cream Silver) -->
+      <rect x="0" y="0" width="84" height="12" rx="3" fill="#ece7de" stroke="#22211f" stroke-width="1.5"/>
+
+      <!-- Dials & Buttons on Top Plate -->
+      <!-- Left Dial (ISO/Mode) -->
+      <rect x="8" y="-4" width="12" height="5" rx="1" fill="#ded8ce" stroke="#22211f" stroke-width="1.2"/>
+      <!-- Right Shutter Dial -->
+      <rect x="62" y="-5" width="14" height="6" rx="1" fill="#ded8ce" stroke="#22211f" stroke-width="1.2"/>
+      <!-- Brass Shutter Release Button -->
+      <rect x="48" y="-4" width="7" height="5" rx="1" fill="#c89f6d" stroke="#22211f" stroke-width="1.2"/>
+
+      <!-- Viewfinder Window (Top right on front) -->
+      <rect x="60" y="3" width="12" height="6" rx="1.5" fill="#1e1c1a" stroke="#22211f" stroke-width="1"/>
+      <rect x="62" y="4" width="8" height="4" rx="1" fill="#587d85" opacity="0.8"/>
+
+      <!-- Camera Lens (Circular, Prominent, Center) -->
+      <g transform="translate(42, 36)">
+        <!-- Outer Barrel Shadow & Ring -->
+        <circle cx="0" cy="0" r="24" fill="#22211f"/>
+        <circle cx="0" cy="0" r="22.5" fill="#3a3734" stroke="#c89f6d" stroke-width="1.5"/>
+        <!-- Aperture / Focus Ribbed Ring -->
+        <circle cx="0" cy="0" r="19" fill="#22211f"/>
+        <!-- Inner Element Barrel -->
+        <circle cx="0" cy="0" r="15" fill="url(#lensGrad)"/>
+        <!-- Deep Glass Element -->
+        <circle cx="0" cy="0" r="11" fill="#132321"/>
+        <circle cx="0" cy="0" r="7" fill="#0d1817"/>
+
+        <!-- Glass Light Reflection Arc -->
+        <path d="M -6 -7 A 9 9 0 0 1 6 -7" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" fill="none" opacity="0.75"/>
+        <circle cx="4" cy="4" r="1.5" fill="#ffffff" opacity="0.6"/>
+        <!-- Cyan/Blue anti-reflection flare -->
+        <ellipse cx="-2" cy="-2" rx="8" ry="4" fill="url(#lensReflect)" transform="rotate(-30)"/>
+      </g>
+
+      <!-- Sambori Signature Red/Gold Badge Accent on Camera front -->
+      <circle cx="16" cy="24" r="3.2" fill="#c89f6d"/>
+      <circle cx="16" cy="24" r="2" fill="#b96a54"/>
+    </g>
+
+    <!-- Foreground Polaroid Print (Front right, slightly overlapping camera) -->
+    <g transform="translate(108, 76) rotate(-4)">
+      <!-- Polaroid Card -->
+      <rect x="0" y="0" width="56" height="68" rx="3.5" fill="#ffffff" stroke="#22211f" stroke-width="1.6"/>
+      <!-- Photo Area -->
+      <rect x="5.5" y="5.5" width="45" height="44" fill="#e8ded2"/>
+      <!-- Scenic Sunset / Beach print inside -->
+      <path d="M 5.5 5.5 H 50.5 V 26 Q 28 32 5.5 26 Z" fill="#b96a54"/>
+      <circle cx="28" cy="18" r="6" fill="#fcfaf6"/>
+      <!-- Soft waves / landscape layers -->
+      <path d="M 5.5 26 Q 28 32 50.5 26 V 49.5 H 5.5 Z" fill="#6f8272"/>
+      <path d="M 5.5 35 Q 24 39 50.5 33 V 49.5 H 5.5 Z" fill="#3d5043"/>
+      <!-- White reflection swipe across photo -->
+      <path d="M 8 7 L 24 7 L 12 47 L 8 47 Z" fill="#ffffff" opacity="0.25"/>
+
+      <!-- Golden Binder / Photo Clip at top -->
+      <g transform="translate(22, -6)">
+        <rect x="0" y="0" width="12" height="9" rx="2" fill="#c89f6d" stroke="#22211f" stroke-width="1.2"/>
+        <!-- Wire handle -->
+        <path d="M 2 0 Q 6 -7 10 0" stroke="#c89f6d" stroke-width="1.5" fill="none"/>
+        <line x1="3" y1="4" x2="9" y2="4" stroke="#22211f" stroke-width="1"/>
+      </g>
+
+      <!-- Handwritten caption placeholder -->
+      <line x1="12" y1="57" x2="38" y2="57" stroke="#22211f" stroke-width="1.6" stroke-linecap="round"/>
+      <circle cx="43" cy="57" r="1.5" fill="#c89f6d"/>
+    </g>
+
+  </g>
+
+  <!-- Star / Sparkle Accent (Top left) -->
+  <path d="M 30 38 Q 30 43 35 43 Q 30 43 30 48 Q 30 43 25 43 Q 30 43 30 38 Z" fill="#22211f"/>
+  <circle cx="170" cy="80" r="1.8" fill="#c89f6d"/>
+</svg>
+

@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 170" width="100%" height="100%">
+  <defs>
+    <linearGradient id="booksPebble" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f5f2eb"/>
+      <stop offset="100%" stop-color="#e2ddd2"/>
+    </linearGradient>
+    <filter id="booksShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#22211f" flood-opacity="0.14"/>
+    </filter>
+  </defs>
+
+  <!-- Organic Warm Badge Backdrop -->
+  <path d="M 40 28 C 80 12, 148 18, 175 48 C 196 74, 182 128, 154 150 C 118 172, 48 166, 26 132 C 4 100, 6 46, 40 28 Z" fill="url(#booksPebble)"/>
+
+  <!-- Subtle Decorative Dots in background -->
+  <g fill="#c9c3b6" opacity="0.6">
+    <circle cx="150" cy="40" r="2"/>
+    <circle cx="160" cy="40" r="2"/>
+    <circle cx="170" cy="40" r="2"/>
+    <circle cx="150" cy="50" r="2"/>
+    <circle cx="160" cy="50" r="2"/>
+    <circle cx="170" cy="50" r="2"/>
+  </g>
+
+  <!-- Ground / Desk shadow -->
+  <ellipse cx="102" cy="148" rx="66" ry="8" fill="#22211f" opacity="0.08"/>
+
+  <!-- Stack of 4 Aesthetic Books -->
+  <g filter="url(#booksShadow)">
+
+    <!-- Book 1: Base / Bottom Book (Warm Charcoal Hardcover) -->
+    <g transform="translate(42, 122) rotate(2)">
+      <!-- Book thickness / pages -->
+      <path d="M 6 0 L 114 0 L 114 18 L 6 18 Z" fill="#f4efe6"/>
+      <line x1="8" y1="4" x2="112" y2="4" stroke="#ded6c8" stroke-width="1"/>
+      <line x1="8" y1="9" x2="112" y2="9" stroke="#ded6c8" stroke-width="1"/>
+      <line x1="8" y1="14" x2="112" y2="14" stroke="#ded6c8" stroke-width="1"/>
+      <!-- Hardcover base & spine wrap -->
+      <path d="M 0 0 L 118 0 L 118 3 L 0 3 Z" fill="#22211f"/>
+      <path d="M 0 17 L 118 17 L 118 20 L 0 20 Z" fill="#22211f"/>
+      <rect x="0" y="0" width="8" height="20" rx="3" fill="#22211f"/>
+      <!-- Gold spine stamping detail -->
+      <line x1="3" y1="4" x2="3" y2="16" stroke="#c89f6d" stroke-width="1.4"/>
+    </g>
+
+    <!-- Book 2: Second Book (Warm Terracotta / Sienna) -->
+    <g transform="translate(36, 98) rotate(-4)">
+      <!-- Pages -->
+      <path d="M 7 0 L 110 0 L 110 17 L 7 17 Z" fill="#f8f5ee"/>
+      <line x1="9" y1="5" x2="108" y2="5" stroke="#e0d7c9" stroke-width="1"/>
+      <line x1="9" y1="11" x2="108" y2="11" stroke="#e0d7c9" stroke-width="1"/>
+      <!-- Cover -->
+      <path d="M 0 0 L 114 0 L 114 3 L 0 3 Z" fill="#b96a54"/>
+      <path d="M 0 16 L 114 16 L 114 19 L 0 19 Z" fill="#b96a54"/>
+      <rect x="0" y="0" width="9" height="19" rx="3" fill="#b96a54"/>
+      <!-- White accent line on spine -->
+      <line x1="4" y1="3" x2="4" y2="16" stroke="#f6ded7" stroke-width="1.2"/>
+    </g>
+
+    <!-- Book 3: Third Book (Sage Green Hardcover) -->
+    <g transform="translate(44, 76) rotate(3)">
+      <!-- Pages -->
+      <path d="M 7 0 L 102 0 L 102 16 L 7 16 Z" fill="#f2ede4"/>
+      <line x1="9" y1="5" x2="100" y2="5" stroke="#d5ccbd" stroke-width="1"/>
+      <line x1="9" y1="10" x2="100" y2="10" stroke="#d5ccbd" stroke-width="1"/>
+      <!-- Cover -->
+      <path d="M 0 0 L 106 0 L 106 2.5 L 0 2.5 Z" fill="#6f8272"/>
+      <path d="M 0 15 L 106 15 L 106 17.5 L 0 17.5 Z" fill="#6f8272"/>
+      <rect x="0" y="0" width="8" height="17.5" rx="3" fill="#6f8272"/>
+      <circle cx="4" cy="9" r="1.8" fill="#d9e4dc"/>
+
+      <!-- Trailing Bookmark Ribbon (Flows down out of book) -->
+      <path d="M 98 10 Q 115 14 116 28 Q 117 40 108 48 L 104 42 L 108 36 Q 112 30 105 16 Z" fill="#c89f6d"/>
+    </g>
+
+    <!-- Book 4: Top Book (Oat / Cream Modern Minimalist Edition) -->
+    <g transform="translate(39, 53) rotate(-2)">
+      <!-- Full Top Cover Perspective -->
+      <rect x="0" y="0" width="105" height="18" rx="3" fill="#ded7cb"/>
+      <rect x="0" y="0" width="8" height="18" rx="2" fill="#22211f"/>
+      <!-- Minimalist spine band -->
+      <rect x="22" y="0" width="16" height="18" fill="#c49a6c" opacity="0.6"/>
+      <!-- Book cover title line -->
+      <line x1="45" y1="9" x2="88" y2="9" stroke="#22211f" stroke-width="1.8" stroke-linecap="round"/>
+      <line x1="45" y1="13" x2="72" y2="13" stroke="#8c8579" stroke-width="1.2" stroke-linecap="round"/>
+    </g>
+
+    <!-- Reading Glasses resting stylishly on the top book -->
+    <g transform="translate(85, 42)">
+      <!-- Left Rim -->
+      <ellipse cx="14" cy="12" rx="10" ry="8" fill="none" stroke="#22211f" stroke-width="2"/>
+      <!-- Right Rim -->
+      <ellipse cx="38" cy="12" rx="10" ry="8" fill="none" stroke="#22211f" stroke-width="2"/>
+      <!-- Bridge -->
+      <path d="M 24 10 Q 26 7 28 10" fill="none" stroke="#22211f" stroke-width="1.8" stroke-linecap="round"/>
+      <!-- Temples / Arms -->
+      <line x1="4" y1="11" x2="-4" y2="3" stroke="#c89f6d" stroke-width="1.6" stroke-linecap="round"/>
+      <line x1="48" y1="11" x2="56" y2="3" stroke="#c89f6d" stroke-width="1.6" stroke-linecap="round"/>
+      <!-- Glass reflection highlight -->
+      <path d="M 10 9 Q 14 7 16 11" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" fill="none" opacity="0.9"/>
+      <path d="M 34 9 Q 38 7 40 11" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" fill="none" opacity="0.9"/>
+    </g>
+
+    <!-- Luxury Fountain Pen (Front slant) -->
+    <g transform="translate(32, 134) rotate(-16)">
+      <!-- Pen Body -->
+      <rect x="0" y="0" width="55" height="5.5" rx="2" fill="#22211f"/>
+      <!-- Gold band & clip -->
+      <rect x="18" y="-0.5" width="3" height="6.5" rx="0.5" fill="#c89f6d"/>
+      <line x1="18" y1="-0.5" x2="6" y2="-0.5" stroke="#c89f6d" stroke-width="1.5" stroke-linecap="round"/>
+      <!-- Gold Nib -->
+      <polygon points="55,0.5 64,2.75 55,5" fill="#c89f6d"/>
+      <line x1="55" y1="2.75" x2="62" y2="2.75" stroke="#22211f" stroke-width="0.8"/>
+    </g>
+
+  </g>
+
+  <!-- Star / Sparkle Accent (Top left) -->
+  <path d="M 32 36 Q 32 41 37 41 Q 32 41 32 46 Q 32 41 27 41 Q 32 41 32 36 Z" fill="#22211f"/>
+</svg>
+

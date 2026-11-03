@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 170" width="100%" height="100%">
+  <defs>
+    <linearGradient id="copierPebble" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f5f2eb"/>
+      <stop offset="100%" stop-color="#e2ddd2"/>
+    </linearGradient>
+    <linearGradient id="scanBeam" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#79aebd" stop-opacity="0.1"/>
+      <stop offset="50%" stop-color="#b8e4ef" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#79aebd" stop-opacity="0.1"/>
+    </linearGradient>
+    <filter id="copierShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#22211f" flood-opacity="0.15"/>
+    </filter>
+  </defs>
+
+  <!-- Organic Warm Badge Backdrop -->
+  <path d="M 35 32 C 70 8, 145 15, 172 45 C 195 72, 185 130, 150 152 C 115 174, 52 165, 28 135 C 5 105, 5 52, 35 32 Z" fill="url(#copierPebble)"/>
+
+  <!-- Subtle Decorative Dots / Grid in background -->
+  <g fill="#c9c3b6" opacity="0.6">
+    <circle cx="35" cy="45" r="2"/>
+    <circle cx="45" cy="45" r="2"/>
+    <circle cx="55" cy="45" r="2"/>
+    <circle cx="35" cy="55" r="2"/>
+    <circle cx="45" cy="55" r="2"/>
+    <circle cx="55" cy="55" r="2"/>
+  </g>
+
+  <!-- Ground / Desk shadow -->
+  <ellipse cx="100" cy="148" rx="68" ry="8" fill="#22211f" opacity="0.08"/>
+
+  <!-- Printer Main Body -->
+  <g filter="url(#copierShadow)">
+    <!-- Base Lower Unit -->
+    <rect x="52" y="82" width="96" height="52" rx="7" fill="#2b2825"/>
+    <!-- Subtle base highlight -->
+    <rect x="55" y="84" width="90" height="2" fill="#4d4742" rx="1"/>
+
+    <!-- Paper Cassette Tray (Bottom) -->
+    <rect x="62" y="116" width="76" height="13" rx="3" fill="#1e1c1a"/>
+    <rect x="92" y="120" width="16" height="4" rx="2" fill="#847c73"/>
+
+    <!-- Output Paper Receiving Cavity -->
+    <rect x="60" y="89" width="80" height="22" rx="3" fill="#1a1817"/>
+
+    <!-- Printed Page emerging from output tray -->
+    <g transform="translate(68, 93)">
+      <polygon points="0,0 64,0 60,15 -4,15" fill="#ffffff" stroke="#ded8ce" stroke-width="0.8"/>
+      <!-- Text lines on printed paper -->
+      <line x1="8" y1="4" x2="52" y2="4" stroke="#22211f" stroke-width="1.6" stroke-linecap="round"/>
+      <line x1="8" y1="8" x2="44" y2="8" stroke="#89837a" stroke-width="1.4" stroke-linecap="round"/>
+      <line x1="8" y1="12" x2="36" y2="12" stroke="#89837a" stroke-width="1.4" stroke-linecap="round"/>
+    </g>
+
+    <!-- Scanner Upper Unit (Lid & Glass) -->
+    <g>
+      <!-- Scanner Lid -->
+      <rect x="46" y="58" width="108" height="20" rx="5" fill="#f8f6f2" stroke="#2b2825" stroke-width="2.5"/>
+      <!-- Scanner Grip / Handle -->
+      <rect x="88" y="63" width="24" height="3" rx="1.5" fill="#c4bdb2"/>
+
+      <!-- Digital Control Panel (Right Side) -->
+      <rect x="118" y="61" width="30" height="14" rx="2" fill="#2b2825"/>
+      <!-- Mini Touchscreen -->
+      <rect x="121" y="63" width="16" height="10" rx="1.5" fill="#4a7c6f"/>
+      <line x1="123" y1="66" x2="133" y2="66" stroke="#cbf3ea" stroke-width="1.2"/>
+      <line x1="123" y1="69" x2="129" y2="69" stroke="#cbf3ea" stroke-width="1"/>
+      <!-- Action buttons -->
+      <circle cx="142" cy="66" r="2" fill="#c49a6c"/>
+      <circle cx="142" cy="71" r="1.5" fill="#888177"/>
+
+      <!-- Scanner Light Beam preview slit -->
+      <rect x="52" y="74" width="60" height="2" fill="url(#scanBeam)"/>
+    </g>
+
+    <!-- Top Document Feeder (ADF) -->
+    <rect x="56" y="44" width="88" height="14" rx="3" fill="#eae5dc" stroke="#2b2825" stroke-width="2"/>
+    <rect x="70" y="40" width="60" height="5" rx="1.5" fill="#2b2825"/>
+    <!-- Paper in feeder -->
+    <polygon points="76,36 124,36 122,41 78,41" fill="#ffffff" stroke="#d5cebe" stroke-width="0.8"/>
+  </g>
+
+  <!-- Stack of Fresh Quality Paper (Right side foreground) -->
+  <g filter="url(#copierShadow)" transform="translate(132, 102) rotate(-8)">
+    <!-- Sheet 3 (Bottom) -->
+    <rect x="2" y="8" width="46" height="30" rx="2" fill="#d8d1c3" stroke="#22211f" stroke-width="1.5"/>
+    <!-- Sheet 2 (Middle) -->
+    <rect x="1" y="4" width="46" height="30" rx="2" fill="#eeece6" stroke="#22211f" stroke-width="1.5"/>
+    <!-- Sheet 1 (Top) -->
+    <rect x="0" y="0" width="46" height="30" rx="2" fill="#ffffff" stroke="#22211f" stroke-width="1.5"/>
+    <!-- Content preview on top sheet -->
+    <line x1="7" y1="7" x2="38" y2="7" stroke="#22211f" stroke-width="1.8" stroke-linecap="round"/>
+    <line x1="7" y1="12" x2="30" y2="12" stroke="#89837a" stroke-width="1.4" stroke-linecap="round"/>
+    <line x1="7" y1="16" x2="34" y2="16" stroke="#89837a" stroke-width="1.4" stroke-linecap="round"/>
+    <!-- Color accent bar on sheet -->
+    <rect x="7" y="21" width="10" height="4" rx="1" fill="#c49a6c"/>
+    <rect x="20" y="21" width="14" height="4" rx="1" fill="#7d8f82"/>
+  </g>
+
+  <!-- Golden Paperclip (Left accent) -->
+  <path d="M 32 118 L 32 104 C 32 99, 41 99, 41 104 L 41 122 C 41 130, 26 130, 26 122 L 26 108" fill="none" stroke="#c89f6d" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Subtle Sparkle Accent (Top right) -->
+  <path d="M 168 34 Q 168 40 174 40 Q 168 40 168 46 Q 168 40 162 40 Q 168 40 168 34 Z" fill="#22211f"/>
+</svg>
+

@@ -1,0 +1,162 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 170" width="100%" height="100%">
+  <defs>
+    <linearGradient id="prodPebble" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f5f2eb"/>
+      <stop offset="100%" stop-color="#e2ddd2"/>
+    </linearGradient>
+    <linearGradient id="rulerGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e2c8a0"/>
+      <stop offset="100%" stop-color="#c89f6d"/>
+    </linearGradient>
+    <filter id="prodShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#22211f" flood-opacity="0.14"/>
+    </filter>
+  </defs>
+
+  <!-- Organic Warm Badge Backdrop -->
+  <path d="M 38 28 C 76 10, 150 16, 174 46 C 196 72, 184 126, 152 148 C 116 170, 46 164, 24 130 C 2 98, 4 46, 38 28 Z" fill="url(#prodPebble)"/>
+
+  <!-- Subtle Decorative Dots in background -->
+  <g fill="#c9c3b6" opacity="0.6">
+    <circle cx="152" cy="42" r="2"/>
+    <circle cx="162" cy="42" r="2"/>
+    <circle cx="172" cy="42" r="2"/>
+    <circle cx="152" cy="52" r="2"/>
+    <circle cx="162" cy="52" r="2"/>
+    <circle cx="172" cy="52" r="2"/>
+  </g>
+
+  <!-- Ground / Desk shadow -->
+  <ellipse cx="102" cy="148" rx="66" ry="8" fill="#22211f" opacity="0.08"/>
+
+  <!-- Main Stationery Composition -->
+  <g filter="url(#prodShadow)">
+
+    <!-- Spiral / Hardcover Premium Notebook (Backdrop Left) -->
+    <g transform="translate(42, 60) rotate(-7)">
+      <!-- Notebook back cover shadow -->
+      <rect x="0" y="0" width="62" height="82" rx="4" fill="#22211f"/>
+      <!-- Inner Pages block -->
+      <rect x="5" y="2" width="58" height="78" rx="2" fill="#faf7f0"/>
+      <line x1="12" y1="12" x2="56" y2="12" stroke="#ded7cb" stroke-width="1.2"/>
+      <line x1="12" y1="18" x2="56" y2="18" stroke="#ded7cb" stroke-width="1.2"/>
+      <line x1="12" y1="24" x2="56" y2="24" stroke="#ded7cb" stroke-width="1.2"/>
+      <line x1="12" y1="30" x2="56" y2="30" stroke="#ded7cb" stroke-width="1.2"/>
+      <line x1="12" y1="36" x2="48" y2="36" stroke="#ded7cb" stroke-width="1.2"/>
+      <!-- Grid pattern sketch on page -->
+      <rect x="12" y="44" width="22" height="22" fill="#f0ebd8" rx="1"/>
+      <line x1="12" y1="51" x2="34" y2="51" stroke="#cbbfa9" stroke-width="0.8"/>
+      <line x1="12" y1="58" x2="34" y2="58" stroke="#cbbfa9" stroke-width="0.8"/>
+      <line x1="19" y1="44" x2="19" y2="66" stroke="#cbbfa9" stroke-width="0.8"/>
+      <line x1="26" y1="44" x2="26" y2="66" stroke="#cbbfa9" stroke-width="0.8"/>
+
+      <!-- Notebook Cover (Front slightly shifted) -->
+      <rect x="0" y="0" width="60" height="82" rx="4" fill="#b96a54"/>
+      <!-- Minimalist spine & label badge on cover -->
+      <rect x="0" y="0" width="7" height="82" rx="2" fill="#9e5440"/>
+      <rect x="18" y="20" width="28" height="18" rx="2" fill="#fcfaf6"/>
+      <line x1="22" y1="26" x2="42" y2="26" stroke="#22211f" stroke-width="1.6" stroke-linecap="round"/>
+      <line x1="22" y1="31" x2="36" y2="31" stroke="#a49c90" stroke-width="1.2" stroke-linecap="round"/>
+      <!-- Elastic band across notebook -->
+      <rect x="48" y="0" width="4" height="82" fill="#22211f" opacity="0.85"/>
+      <!-- Ribbon bookmark -->
+      <path d="M 30 82 Q 32 94 36 98 L 40 92 L 36 90 Q 32 86 31 82 Z" fill="#c89f6d"/>
+    </g>
+
+    <!-- Ceramic Stationery Pen Cup & Tools (Right Foreground) -->
+    <g transform="translate(104, 52)">
+
+      <!-- Geometric Ruler / Set-square leaning in cup -->
+      <g transform="translate(16, 2) rotate(16)">
+        <polygon points="0,48 42,48 0,6" fill="url(#rulerGrad)" stroke="#22211f" stroke-width="1.8"/>
+        <!-- Inner cutout -->
+        <polygon points="6,42 26,42 6,22" fill="#faf7f0" stroke="#22211f" stroke-width="1.2"/>
+        <!-- Ruler tick marks -->
+        <line x1="0" y1="12" x2="4" y2="12" stroke="#22211f" stroke-width="1"/>
+        <line x1="0" y1="18" x2="3" y2="18" stroke="#22211f" stroke-width="1"/>
+        <line x1="0" y1="24" x2="5" y2="24" stroke="#22211f" stroke-width="1.2"/>
+        <line x1="0" y1="30" x2="3" y2="30" stroke="#22211f" stroke-width="1"/>
+        <line x1="0" y1="36" x2="5" y2="36" stroke="#22211f" stroke-width="1.2"/>
+        <line x1="0" y1="42" x2="3" y2="42" stroke="#22211f" stroke-width="1"/>
+      </g>
+
+      <!-- Precision Scissors (Leaning left) -->
+      <g transform="translate(2, 6) rotate(-22)">
+        <!-- Left Blade -->
+        <path d="M 6 0 L 9 28 L 6 30 Z" fill="#cfc7ba" stroke="#22211f" stroke-width="1.2"/>
+        <!-- Right Blade -->
+        <path d="M 12 0 L 9 28 L 12 30 Z" fill="#ded7ca" stroke="#22211f" stroke-width="1.2"/>
+        <!-- Pivot screw -->
+        <circle cx="9" cy="22" r="1.8" fill="#c89f6d"/>
+        <!-- Handles -->
+        <ellipse cx="5" cy="38" rx="6" ry="8" fill="none" stroke="#22211f" stroke-width="2.2"/>
+        <ellipse cx="14" cy="38" rx="6" ry="8" fill="none" stroke="#22211f" stroke-width="2.2"/>
+      </g>
+
+      <!-- Yellow/Ochre Graphite Pencil -->
+      <g transform="translate(14, 10) rotate(-6)">
+        <rect x="0" y="8" width="5.5" height="42" fill="#c89f6d"/>
+        <!-- Black ferrule & Pink eraser -->
+        <rect x="0" y="4" width="5.5" height="4" fill="#22211f"/>
+        <rect x="0" y="0" width="5.5" height="4" rx="1.5" fill="#e2a197"/>
+        <!-- Sharpened wood cone & graphite tip -->
+        <polygon points="0,50 5.5,50 2.75,58" fill="#e8dac4"/>
+        <polygon points="1.75,55 3.75,55 2.75,58" fill="#22211f"/>
+      </g>
+
+      <!-- Sage Green Brush Marker / Fineliner -->
+      <g transform="translate(26, 12) rotate(8)">
+        <rect x="0" y="4" width="6.5" height="48" rx="1" fill="#6f8272"/>
+        <rect x="0" y="4" width="6.5" height="15" rx="1" fill="#4d5f50"/>
+        <line x1="0" y1="19" x2="6.5" y2="19" stroke="#c89f6d" stroke-width="1.2"/>
+        <!-- Pen tip -->
+        <polygon points="1.5,52 5,52 3.25,58" fill="#22211f"/>
+      </g>
+
+      <!-- Ceramic Pen Pot Body -->
+      <g transform="translate(2, 42)">
+        <!-- Cup Body -->
+        <path d="M 4 8 L 8 46 C 8 50, 36 50, 36 46 L 40 8 Z" fill="#f8f6f2" stroke="#22211f" stroke-width="2"/>
+        <!-- Rim -->
+        <ellipse cx="22" cy="8" rx="18" ry="4" fill="#eae5dc" stroke="#22211f" stroke-width="2"/>
+        <!-- Modern minimalist ink dip / diagonal color block on pot -->
+        <path d="M 6 30 Q 20 38 38 24 L 36 46 C 36 50, 8 50, 8 46 Z" fill="#22211f"/>
+      </g>
+    </g>
+
+    <!-- Washi Tape Roll (Foreground Center) -->
+    <g transform="translate(74, 124)">
+      <!-- Roll outer ellipse -->
+      <ellipse cx="14" cy="12" rx="14" ry="10" fill="#ded7ca" stroke="#22211f" stroke-width="2"/>
+      <!-- Tape thickness wall -->
+      <path d="M 0 12 L 0 17 C 0 23, 28 23, 28 17 L 28 12 Z" fill="#c89f6d" stroke="#22211f" stroke-width="2"/>
+      <ellipse cx="14" cy="17" rx="14" ry="10" fill="none" stroke="#22211f" stroke-width="2"/>
+      <!-- Inner hole core -->
+      <ellipse cx="14" cy="12" rx="7" ry="5" fill="#f5f2eb" stroke="#22211f" stroke-width="1.6"/>
+      <!-- Subtle dot pattern on washi tape -->
+      <circle cx="7" cy="16" r="1.2" fill="#22211f"/>
+      <circle cx="14" cy="17" r="1.2" fill="#22211f"/>
+      <circle cx="21" cy="16" r="1.2" fill="#22211f"/>
+    </g>
+
+    <!-- Minimalist Eraser Block (Foreground Left) -->
+    <g transform="translate(36, 128) rotate(14)">
+      <polygon points="0,4 18,0 30,5 12,9" fill="#fdfcfb" stroke="#22211f" stroke-width="1.4"/>
+      <polygon points="12,9 30,5 30,13 12,17" fill="#6f8272" stroke="#22211f" stroke-width="1.4"/>
+      <polygon points="0,4 12,9 12,17 0,12" fill="#5a6d5d" stroke="#22211f" stroke-width="1.4"/>
+      <!-- Cardboard sleeve line -->
+      <line x1="6" y1="6.5" x2="6" y2="14.5" stroke="#fdfcfb" stroke-width="1.2"/>
+    </g>
+
+    <!-- Brass Paperclip (Foreground Right) -->
+    <g transform="translate(142, 132) rotate(-28)">
+      <path d="M 0 14 L 0 4 C 0 1.5, 6 1.5, 6 4 L 6 16 C 6 20, -4 20, -4 16 L -4 6" fill="none" stroke="#c89f6d" stroke-width="2" stroke-linecap="round"/>
+    </g>
+
+  </g>
+
+  <!-- Star / Sparkle Accent (Top left) -->
+  <path d="M 30 38 Q 30 43 35 43 Q 30 43 30 48 Q 30 43 25 43 Q 30 43 30 38 Z" fill="#22211f"/>
+  <circle cx="170" cy="80" r="1.8" fill="#c89f6d"/>
+</svg>
+
