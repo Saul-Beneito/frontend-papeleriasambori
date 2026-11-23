@@ -36,6 +36,15 @@ ng build
 
 This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
 
+## PWA
+
+The production build includes the Angular service worker and an installable
+web app manifest. Serve `dist/papeleria-sambori/browser` over HTTPS (or
+`localhost`) to test installation from the browser's "Install app" option.
+
+The service worker caches the application shell and static assets only. API
+responses, orders, and account data are intentionally not cached.
+
 ## Running unit tests
 
 To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:

@@ -1,0 +1,26 @@
+{
+  "name": "Papelería Sambori",
+  "short_name": "Sambori",
+  "description": "Libros, productos y servicios de impresión de Papelería Sambori.",
+  "lang": "es",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#292725",
+  "background_color": "#f5f3ef",
+  "icons": [
+    {
+      "src": "icons/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
