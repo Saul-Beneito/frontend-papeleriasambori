@@ -160,26 +160,36 @@
   <div class="page-shell login-page">
     <main class="login-card">
       <span class="brand-mark" aria-hidden="true"><span class="brand-fold"></span></span>
-      @if (isRegistering()) {
+      @if (isRegistering() && pendingVerificationEmail()) {
+        <div class="verify">
+          <span class="verify-icon" aria-hidden="true">✉</span>
+          <h1>Revisa tu correo</h1>
+          <p>Te hemos enviado un código de 6 cifras a</p>
+          <p class="verify-email">{{ pendingVerificationEmail() }}</p>
+
+          <form class="verify-form" (submit)="$event.preventDefault(); verifyEmail()">
+            <label for="verify-code">Escribe aquí el código</label>
+            <input id="verify-code" required inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="000000" [value]="emailVerificationCode()" (input)="emailVerificationCode.set($any($event.target).value)" />
+            <button class="primary-button" type="submit">Verificar correo</button>
+          </form>
+          @if (registerError()) { <p class="feedback error-feedback">{{ registerError() }}</p> }
+          @if (registerMessage()) { <p class="feedback success-feedback">{{ registerMessage() }}</p> }
+
+          <div class="verify-help">
+            <p><strong>¿No te ha llegado?</strong> Mira en la carpeta de correo no deseado (spam). El código vale 10 minutos.</p>
+            <button class="secondary-button" type="button" (click)="resendCode()">Enviar otro código</button>
+            <button class="text-button" type="button" (click)="cancelVerification()">Usar otro correo</button>
+          </div>
+        </div>
+      } @else if (isRegistering()) {
         <h1>Crear cuenta</h1>
         <p>Regístrate como cliente para encargar libros y hacer pedidos.</p>
-        @if (pendingVerificationEmail()) {
-          <p>Hemos enviado un código a <strong>{{ pendingVerificationEmail() }}</strong>.</p>
-          <form class="admin-form" (submit)="$event.preventDefault(); verifyEmail()">
-            <label>Código de verificación<input required inputmode="numeric" maxlength="6" autocomplete="one-time-code" [value]="emailVerificationCode()" (input)="emailVerificationCode.set($any($event.target).value)" /></label>
-            <button class="primary-button login-submit" type="submit">Verificar correo</button>
-          </form>
-          @if (registerMessage()) { <p class="feedback login-feedback success-feedback">{{ registerMessage() }}</p> }
-          <button class="text-button" type="button" (click)="resendCode()">Enviar otro código</button>
-          <button class="text-button" type="button" (click)="cancelVerification()">Registrar otra cuenta</button>
-        } @else {
-          <form class="admin-form" (submit)="$event.preventDefault(); register()">
+        <form class="admin-form" (submit)="$event.preventDefault(); register()">
           <label>Nombre<input required autocomplete="name" [value]="registerData().nombre" (input)="updateRegisterData('nombre', $any($event.target).value)" /></label>
           <label>Correo electrónico<input required type="email" autocomplete="email" [value]="registerData().email" (input)="updateRegisterData('email', $any($event.target).value)" /></label>
           <label>Contraseña <span class="field-help">(8 caracteres o más)</span><input required type="password" minlength="8" autocomplete="new-password" [value]="registerData().password" (input)="updateRegisterData('password', $any($event.target).value)" /></label>
           <button class="primary-button login-submit" type="submit" [disabled]="registering()">{{ registering() ? 'Creando la cuenta…' : 'Registrarme' }}</button>
-          </form>
-        }
+        </form>
         @if (registerError()) { <p class="feedback error-feedback">{{ registerError() }}</p> }
         <button class="text-button" type="button" (click)="openLogin()">Ya tengo una cuenta</button>
       } @else {

@@ -407,7 +407,6 @@ export class App implements OnDestroy {
         this.pendingVerificationEmail.set(data.email.trim());
         this.emailVerificationCode.set('');
         this.registerData.set({ nombre: '', email: '', password: '' });
-        this.registerMessage.set('Te hemos enviado un código de verificación por correo.');
       },
       error: (error) => {
         this.registering.set(false);

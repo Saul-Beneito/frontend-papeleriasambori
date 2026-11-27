@@ -456,3 +456,16 @@ input[type="radio"], input[type="checkbox"] { width: 20px; height: 20px; flex: 0
 @media (max-width: 760px) { .copy-options { grid-template-columns: minmax(0, 1fr); }.copy-options label { flex-wrap: wrap; } }
 @media (max-width: 600px) { .customer-order-summary { flex-wrap: wrap; align-items: center; white-space: normal; }.cart-total { flex-wrap: wrap; } }
 @media (max-width: 760px) { .admin-tabs { flex-wrap: wrap; overflow-x: visible; } }
+/* Pantalla «Revisa tu correo» */
+.verify { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.verify-icon { display: grid; width: 64px; height: 64px; place-items: center; border-radius: 50%; color: var(--ink); background: #ebe8e2; font-size: 30px; }
+.verify h1 { margin: 10px 0 4px; }
+.verify p { margin: 0; color: var(--ink-soft); }
+.verify-email { color: var(--ink) !important; font-weight: 800; overflow-wrap: anywhere; }
+.verify-form { display: grid; gap: 12px; width: 100%; margin-top: 22px; text-align: left; }
+.verify-form label { color: var(--ink); font-weight: 700; }
+.verify-form input { width: 100%; padding: 12px; border: 1px solid #c7c1b8; border-radius: 10px; color: var(--ink); background: var(--paper); font-size: 30px; font-weight: 700; letter-spacing: .35em; text-align: center; }
+.verify-form .primary-button, .verify-help .secondary-button { width: 100%; }
+.verify .feedback { width: 100%; margin: 14px 0 0; }
+.verify-help { display: grid; gap: 10px; width: 100%; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
+.verify-help p { margin-bottom: 4px; line-height: 1.5; }
