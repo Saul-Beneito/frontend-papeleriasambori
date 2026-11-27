@@ -13,15 +13,21 @@
       <section class="admin-heading">
         <p class="eyebrow">Panel privado</p>
         <h1>Panel de administración</h1>
-        <p>Gestiona los pedidos y añade nuevos libros al catálogo.</p>
+        <p>Gestiona los pedidos y los libros del catálogo.</p>
       </section>
       <nav class="admin-tabs" aria-label="Secciones de administración">
         <button type="button" [class.active]="adminTab() === 'pending'" (click)="adminTab.set('pending')">Pedidos pendientes</button>
         <button type="button" [class.active]="adminTab() === 'completed'" (click)="adminTab.set('completed')">Pedidos acabados</button>
-        <button type="button" [class.active]="adminTab() === 'books'" (click)="adminTab.set('books')">Añadir libros</button>
+        <button type="button" [class.active]="adminTab() === 'books'" (click)="adminTab.set('books')">Libros</button>
         <button type="button" [class.active]="adminTab() === 'users'" (click)="adminTab.set('users')">Usuarios registrados</button>
         <button type="button" [class.active]="adminTab() === 'blocked'" (click)="adminTab.set('blocked')">Usuarios bloqueados</button>
       </nav>
+      @if (newOrders() > 0) {
+        <p class="feedback success-feedback" role="status">
+          {{ newOrders() === 1 ? 'Ha entrado 1 pedido nuevo.' : 'Han entrado ' + newOrders() + ' pedidos nuevos.' }}
+          <button class="text-button" type="button" (click)="adminTab.set('pending'); newOrders.set(0)">Ver</button>
+        </p>
+      }
       @if (adminTab() === 'users' || adminTab() === 'blocked') {
         <section class="admin-card admin-users-card">
           <h2>{{ adminTab() === 'blocked' ? 'Usuarios bloqueados' : 'Usuarios registrados' }}</h2>
@@ -46,20 +52,37 @@
         </section>
       } @else if (adminTab() === 'books') {
         <section class="admin-card admin-book-card">
-          <h2>Añadir libro</h2>
-          <form class="admin-form" (submit)="$event.preventDefault(); addBook()">
+          <h2>{{ editingBook() ? 'Editar libro' : 'Añadir libro' }}</h2>
+          <form class="admin-form" (submit)="$event.preventDefault(); saveBook()">
             <label>Título<input required [value]="newBook().nombre" (input)="updateNewBook('nombre', $any($event.target).value)" /></label>
             <label>Autor<input [value]="newBook().autor" (input)="updateNewBook('autor', $any($event.target).value)" /></label>
             <label>ISBN<input [value]="newBook().isbn" (input)="updateNewBook('isbn', $any($event.target).value)" /></label>
             <label>Descripción<textarea [value]="newBook().descripcion" (input)="updateNewBook('descripcion', $any($event.target).value)"></textarea></label>
-            <div class="admin-form-row">
-              <label>Precio (€)<input type="number" min="0.01" step="0.01" [value]="newBook().precio" (input)="updateNewBook('precio', $any($event.target).value)" /></label>
-              <label>Stock<input type="number" min="0" step="1" [value]="newBook().stock" (input)="updateNewBook('stock', $any($event.target).value)" /></label>
-            </div>
-            <button class="primary-button" type="submit">Añadir libro</button>
+            <label>Precio (€)<input type="number" min="0.01" step="0.01" [value]="newBook().precio" (input)="updateNewBook('precio', $any($event.target).value)" /></label>
+            <button class="primary-button" type="submit" [disabled]="savingBook()">{{ editingBook() ? 'Guardar cambios' : 'Añadir libro' }}</button>
+            @if (editingBook()) { <button class="secondary-button" type="button" (click)="cancelBookEdit()">Cancelar</button> }
           </form>
           @if (adminMessage()) { <p class="feedback success-feedback">{{ adminMessage() }}</p> }
           @if (adminError()) { <p class="feedback error-feedback">{{ adminError() }}</p> }
+        </section>
+        <section class="admin-card admin-users-card">
+          <h2>Libros del catálogo</h2>
+          <div class="users-list">
+            @for (book of adminBooks(); track book.idProducto) {
+              <article class="user-row">
+                <div>
+                  <strong>{{ book.nombre }}</strong>
+                  <span>{{ book.autor || 'Autor no indicado' }} · {{ book.precio | number:'1.2-2' }} €</span>
+                </div>
+                <span class="book-actions">
+                  <button class="secondary-button" type="button" (click)="editBook(book)">Editar</button>
+                  <button class="user-block-button" type="button" (click)="deleteBook(book)">Borrar</button>
+                </span>
+              </article>
+            } @empty {
+              <p class="empty-state">No hay libros en el catálogo.</p>
+            }
+          </div>
         </section>
       } @else {
         <section class="admin-card admin-orders-card">
@@ -119,7 +142,9 @@
                 <div class="order-actions">
                   <time>{{ pedido.fecha | date:'dd/MM/yyyy HH:mm' }}</time>
                   @if (adminTab() === 'pending' && pedido.estado.toUpperCase() !== 'CANCELADO') {
-                    <button class="finish-order-button" type="button" (click)="markOrderAsFinished(pedido)">Terminados</button>
+                    <button class="finish-order-button" type="button" (click)="markOrder(pedido, 'LISTO')">Terminados</button>
+                  } @else if (adminTab() === 'completed' && pedido.estado.toUpperCase() !== 'ENTREGADO') {
+                    <button class="finish-order-button" type="button" (click)="markOrder(pedido, 'ENTREGADO')">Entregado</button>
                   } @else if (pedido.estado.toUpperCase() === 'CANCELADO') {
                     <button class="remove-order-button" type="button" (click)="removeCancelledOrder(pedido)">Quitar</button>
                   }
@@ -144,12 +169,15 @@
             <label>Código de verificación<input required inputmode="numeric" maxlength="6" autocomplete="one-time-code" [value]="emailVerificationCode()" (input)="emailVerificationCode.set($any($event.target).value)" /></label>
             <button class="primary-button login-submit" type="submit">Verificar correo</button>
           </form>
+          @if (registerMessage()) { <p class="feedback login-feedback success-feedback">{{ registerMessage() }}</p> }
+          <button class="text-button" type="button" (click)="resendCode()">Enviar otro código</button>
+          <button class="text-button" type="button" (click)="cancelVerification()">Registrar otra cuenta</button>
         } @else {
           <form class="admin-form" (submit)="$event.preventDefault(); register()">
           <label>Nombre<input required autocomplete="name" [value]="registerData().nombre" (input)="updateRegisterData('nombre', $any($event.target).value)" /></label>
           <label>Correo electrónico<input required type="email" autocomplete="email" [value]="registerData().email" (input)="updateRegisterData('email', $any($event.target).value)" /></label>
-          <label>Contraseña<input required type="password" autocomplete="new-password" [value]="registerData().password" (input)="updateRegisterData('password', $any($event.target).value)" /></label>
-          <button class="primary-button login-submit" type="submit">Registrarme</button>
+          <label>Contraseña <span class="field-help">(8 caracteres o más)</span><input required type="password" minlength="8" autocomplete="new-password" [value]="registerData().password" (input)="updateRegisterData('password', $any($event.target).value)" /></label>
+          <button class="primary-button login-submit" type="submit" [disabled]="registering()">{{ registering() ? 'Creando la cuenta…' : 'Registrarme' }}</button>
           </form>
         }
         @if (registerError()) { <p class="feedback error-feedback">{{ registerError() }}</p> }
@@ -181,8 +209,9 @@
       <section class="account-card">
         <form class="admin-form" (submit)="$event.preventDefault(); saveAccount()">
           <label>Nombre de usuario<input required autocomplete="name" [value]="accountData().nombre" (input)="updateAccountData('nombre', $any($event.target).value)" /></label>
-          <label>Correo electrónico<input required type="email" autocomplete="email" [value]="accountData().email" (input)="updateAccountData('email', $any($event.target).value)" /></label>
-          <label>Nueva contraseña <span class="field-help">(déjalo vacío para mantener la actual)</span><input type="password" autocomplete="new-password" [value]="accountData().password" (input)="updateAccountData('password', $any($event.target).value)" /></label>
+          <label>Correo electrónico<input required inputmode="email" autocomplete="email" [value]="accountData().email" (input)="updateAccountData('email', $any($event.target).value)" /></label>
+          <label>Contraseña actual <span class="field-help">(solo para cambiarla)</span><input type="password" autocomplete="current-password" [required]="!!accountData().password" [value]="accountData().passwordActual" (input)="updateAccountData('passwordActual', $any($event.target).value)" /></label>
+          <label>Nueva contraseña <span class="field-help">(déjalo vacío para mantener la actual)</span><input type="password" minlength="8" autocomplete="new-password" [value]="accountData().password" (input)="updateAccountData('password', $any($event.target).value)" /></label>
           <div class="account-form-actions">
             <button class="primary-button" type="submit">Guardar cambios</button>
             <button class="secondary-button" type="button" (click)="goHome()">Volver a la página principal</button>
@@ -237,6 +266,7 @@
             </article>
           }
         </section>
+        <p class="cart-total"><span>Total de tus pedidos por recoger</span> <strong>{{ cartTotal() | number:'1.2-2' }} €</strong></p>
       }
     </main>
   </div>
@@ -257,7 +287,7 @@
           <span class="upload-icon" aria-hidden="true">↑</span>
           <strong>Arrastra tus fotografías aquí</strong>
           <span>o <u>búscalas en tu dispositivo</u></span>
-          <small>Formatos permitidos: JPG, JPEG, PNG y WEBP</small>
+          <small>Formatos permitidos: JPG, JPEG, PNG y WEBP. Máximo 50 MB por archivo</small>
         </label>
 
         @if (photoFormatError()) {
@@ -271,9 +301,10 @@
               <div class="selected-file">
                 <span class="file-icon">▧</span>
                 <span class="file-name">{{ file.name }}<small>{{ (file.size / 1024 / 1024).toFixed(2) }} MB</small></span>
-                <button type="button" (click)="removePhotoFile($index)" [attr.aria-label]="'Quitar ' + file.name">×</button>
+                <button type="button" [disabled]="uploading()" (click)="removePhotoFile($index)" [attr.aria-label]="'Quitar ' + file.name">×</button>
               </div>
             }
+            @if (photoFiles().length > 1) { <p class="copy-note">Se creará un pedido por cada archivo, con las mismas opciones.</p> }
           </div>
         }
 
@@ -299,7 +330,7 @@
         <label class="photo-quantity">Número de copias
           <input type="number" min="1" step="1" [value]="photoQuantity()" (input)="photoQuantity.set(+$any($event.target).value)" />
         </label>
-        <button class="copy-submit" type="button" [disabled]="photoFiles().length === 0" (click)="submitPhotoRequest()">Enviar solicitud de impresión</button>
+        <button class="copy-submit" type="button" [disabled]="photoFiles().length === 0 || uploading()" (click)="submitPhotoRequest()">{{ uploading() ? 'Enviando…' : 'Enviar solicitud de impresión' }}</button>
         @if (photoSubmitMessage()) { <p class="copy-note copy-success">{{ photoSubmitMessage() }}</p> }
         @if (photoSubmitError()) { <p class="copy-error">{{ photoSubmitError() }}</p> }
         <p class="copy-note">La administración podrá descargar las fotografías para imprimirlas.</p>
@@ -324,7 +355,7 @@
           <span class="upload-icon" aria-hidden="true">↑</span>
           <strong>Arrastra tus archivos aquí</strong>
           <span>o <u>búscalos en tu dispositivo</u></span>
-          <small>Formatos permitidos: PDF, Word, Writer, JPG y PNG</small>
+          <small>Formatos permitidos: PDF, Word, Writer, JPG y PNG. Máximo 50 MB por archivo</small>
         </label>
 
         @if (copyFormatError()) {
@@ -338,21 +369,22 @@
               <div class="selected-file">
                 <span class="file-icon">▤</span>
                 <span class="file-name">{{ file.name }}<small>{{ (file.size / 1024 / 1024).toFixed(2) }} MB</small></span>
-                <button type="button" (click)="removeCopyFile($index)" [attr.aria-label]="'Quitar ' + file.name">×</button>
+                <button type="button" [disabled]="uploading()" (click)="removeCopyFile($index)" [attr.aria-label]="'Quitar ' + file.name">×</button>
               </div>
             }
+            @if (copyFiles().length > 1) { <p class="copy-note">Se creará un pedido por cada archivo, con las mismas opciones y páginas.</p> }
           </div>
         }
 
-        <label style="display: grid; gap: 6px; margin-top: 22px; color: #315d50; font-size: 13px; font-weight: 700;">
+        <label style="display: grid; gap: 6px; margin-top: 22px; color: #315d50; font-size: 16px; font-weight: 700;">
           <span style="display: inline-flex; align-items: center; gap: 7px;">
             <span>Páginas a imprimir <small>(opcional)</small></span>
-            <span tabindex="0" role="img" aria-label="Información sobre las páginas a imprimir" title="Escribe una página concreta o varias separadas por comas. También puedes indicar rangos, por ejemplo: 1,3-5,8. Déjalo vacío para imprimir todas." style="display: inline-grid; width: 18px; height: 18px; place-items: center; border: 1px solid #78a99a; border-radius: 50%; color: #28715d; font-size: 12px; font-weight: 800; cursor: help;">
+            <span tabindex="0" role="img" aria-label="Información sobre las páginas a imprimir" title="Escribe una página concreta o varias separadas por comas. También puedes indicar rangos, por ejemplo: 1,3-5,8. Déjalo vacío para imprimir todas." style="display: inline-grid; width: 18px; height: 18px; place-items: center; border: 1px solid #78a99a; border-radius: 50%; color: #28715d; font-size: 16px; font-weight: 800; cursor: help;">
               i
             </span>
           </span>
           <input type="text" placeholder="Ej.: 1,3-5,8" style="width: 100%; box-sizing: border-box; padding: 10px 11px; border: 1px solid #badbce; border-radius: 7px; color: #173d35; background: #fff; font: inherit;" [value]="copySelectedPages()" (input)="copySelectedPages.set($any($event.target).value)" />
-          <small style="color: #78968e; font-size: 11px; font-weight: 400;">Déjalo vacío para imprimir todas las páginas.</small>
+          <small style="color: #4f6b63; font-size: 16px; font-weight: 400;">Déjalo vacío para imprimir todas las páginas.</small>
         </label>
 
         <div class="copy-options">
@@ -430,7 +462,7 @@
             <span>Cantidad de copias</span>
             <input type="number" min="1" step="1" style="width: 64px; padding: 8px 7px; text-align: center;" [value]="copyQuantity()" (input)="copyQuantity.set(+$any($event.target).value)" />
           </label>
-          <label style="display: inline-flex; align-items: center; gap: 7px; color: #315d50; font-size: 13px; font-weight: 700;">
+          <label style="display: inline-flex; align-items: center; gap: 7px; color: #315d50; font-size: 16px; font-weight: 700;">
             <input type="checkbox" [checked]="copyLaminated()" (change)="copyLaminated.set($any($event.target).checked)" />
             Añadir plastificado
           </label>
@@ -439,8 +471,8 @@
         <label class="copy-notes">Notas
           <textarea rows="4" maxlength="500" placeholder="Indica cualquier detalle sobre tus fotocopias..." [value]="copyNotes()" (input)="copyNotes.set($any($event.target).value)"></textarea>
         </label>
-        <button class="copy-submit" type="button" [disabled]="copyFiles().length === 0" (click)="submitCopyRequest()">Enviar solicitud</button>
-        @if (copySubmitMessage()) { <p class="copy-note copy-success" style="font-size: 16px; font-weight: 700;">{{ copySubmitMessage() }}</p> }
+        <button class="copy-submit" type="button" [disabled]="copyFiles().length === 0 || uploading()" (click)="submitCopyRequest()">{{ uploading() ? 'Enviando…' : 'Enviar solicitud' }}</button>
+        @if (copySubmitMessage()) { <p class="copy-note copy-success" style="font-size: 19px; font-weight: 700;">{{ copySubmitMessage() }}</p> }
         @if (copySubmitError()) { <p class="copy-error">{{ copySubmitError() }}</p> }
       </section>
     </main>
@@ -544,53 +576,6 @@
     </main>
     <ng-container *ngTemplateOutlet="siteFooter; context: { $implicit: true }" />
   </div>
-} @case ('productos') {
-  <div class="page-shell products-page">
-    @if (cartNotification()) {
-      <div class="cart-notification" role="status" aria-live="polite">
-        <span aria-hidden="true">✓</span>
-        {{ cartNotification() }}
-      </div>
-    }
-    <button class="back-button" type="button" (click)="goHome()">← Volver al inicio</button>
-    <ng-container *ngTemplateOutlet="fullHeader; context: { $implicit: true }" />
-    <main class="products-content">
-      <section class="products-heading">
-        <p class="eyebrow">Catálogo Sambori</p>
-        <h1>Productos en general</h1>
-        <p>Encuentra material escolar, artículos de papelería y productos para tu día a día.</p>
-        <form class="products-search" (submit)="$event.preventDefault(); searchProducts()">
-          <label class="sr-only" for="product-search">Buscar productos</label>
-          <input id="product-search" type="search" [value]="productSearch()" (input)="productSearch.set($any($event.target).value)" placeholder="Busca un producto..." />
-          <button type="submit">Buscar</button>
-        </form>
-      </section>
-      @if (error()) { <p class="feedback error-feedback">{{ error() }}</p> }
-      @else if (requestMessage()) { <p class="feedback success-feedback">{{ requestMessage() }}</p> }
-      @if (loading()) {
-        <p class="empty-state">Cargando productos...</p>
-      } @else if (products().length === 0) {
-        <p class="empty-state">No hemos encontrado productos.</p>
-      } @else {
-        <section class="product-grid" aria-label="Productos disponibles">
-          @for (product of products(); track product.idProducto) {
-            <article class="product-card">
-              <div class="product-icon" aria-hidden="true">✦</div>
-              <div class="product-info">
-                <p class="book-category">{{ product.categoria }}</p>
-                <h2>{{ product.nombre }}</h2>
-                <p>{{ product.descripcion || 'Producto disponible en nuestra tienda.' }}</p>
-                <div class="product-bottom">
-                  <strong>{{ product.precio | number:'1.2-2' }} €</strong>
-                  <button type="button" (click)="requestProduct(product)">Añadir al carrito</button>
-                </div>
-              </div>
-            </article>
-          }
-        </section>
-      }
-    </main>
-  </div>
 } @case ('libros') {
   <div class="page-shell books-page">
     <button class="back-button" type="button" (click)="goHome()">← Volver al inicio</button>
@@ -624,7 +609,7 @@
             <article class="book-card">
               <div class="book-cover">
                 @if (book.isbn) {
-                  <img [src]="coverUrl(book)" [alt]="'Portada de ' + book.nombre" />
+                  <img [src]="coverUrl(book)" [alt]="'Portada de ' + book.nombre" (error)="$any($event.target).hidden = true" />
                 }
                 <span class="cover-fallback">SAMBORI</span>
               </div>
@@ -635,7 +620,7 @@
                 <p class="book-description">{{ book.descripcion }}</p>
                 <div class="book-bottom">
                   <strong>{{ book.precio | number:'1.2-2' }} €</strong>
-                  <button type="button" (click)="requestBook(book)">Pedir en tienda</button>
+                  <button type="button" [disabled]="!!requestedBooks()[book.idProducto]" (click)="requestBook(book)">{{ requestedBooks()[book.idProducto] || 'Pedir en tienda' }}</button>
                 </div>
               </div>
             </article>
@@ -765,6 +750,9 @@
         @if (loggedUser()) { <span>{{ loggedUser()?.nombre }}</span> }
       </button>
       @if (loggedUser()) {
+        @if (loggedUser()?.rol === 'ADMIN') {
+          <button class="logout-button" type="button" (click)="openAdmin()">Panel</button>
+        }
         <button class="logout-button" type="button" (click)="logout()">Cerrar sesión</button>
       } @else {
         <button class="logout-button register-button" type="button" (click)="openRegister()">Registrarse</button>
@@ -786,7 +774,7 @@
       @if (showLegal) {
         <nav class="footer-legal" aria-label="Información legal">
           <a href="#" (click)="openPrivacy(); $event.preventDefault()">Política de privacidad</a>
-          <a href="#">Política de cookies</a>
+          <a href="#" (click)="$event.preventDefault()">Política de cookies</a>
         </nav>
       }
     </div>

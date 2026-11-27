@@ -1,15 +1,15 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, WritableSignal, computed, inject, signal } from '@angular/core';
 import { DatePipe, DecimalPipe, NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
-import { API_URL } from './credentials.interceptor';
+import { API_URL, SessionExpired } from './credentials.interceptor';
 import { PLATFORM_ID } from '@angular/core';
+import { Subscription, firstValueFrom } from 'rxjs';
 
 interface Producto {
   idProducto: number;
   nombre: string;
   descripcion?: string;
   precio: number;
-  stock: number;
   categoria: string;
   autor?: string;
   isbn?: string;
@@ -72,7 +72,11 @@ interface CuentaData {
   nombre: string;
   email: string;
   password: string;
+  passwordActual: string;
 }
+
+const CUENTA_VACIA: CuentaData = { nombre: '', email: '', password: '', passwordActual: '' };
+const LIBRO_VACIO = { nombre: '', autor: '', isbn: '', descripcion: '', precio: 0 };
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -80,10 +84,16 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 /** Pantallas de la aplicación. Solo hay una visible a la vez. */
-type Pagina = 'inicio' | 'libros' | 'productos' | 'fotocopias' | 'fotos' | 'privacidad'
+type Pagina = 'inicio' | 'libros' | 'fotocopias' | 'fotos' | 'privacidad'
   | 'pedidos' | 'cuenta' | 'login' | 'admin';
 
 const API = `${API_URL}/api`;
+
+/** Máximo por archivo; el servidor rechaza los que lo superan. */
+const MAX_FILE_MB = 50;
+
+/** Cada cuánto busca pedidos nuevos el panel. */
+const ADMIN_REFRESH_MS = 30_000;
 
 /** Estados en los que el pedido está terminado y listo para recoger o entregado. */
 const ESTADOS_ACABADOS = ['LISTO', 'ACABADO', 'TERMINADO', 'ENTREGADO'];
@@ -99,6 +109,14 @@ export class App implements OnDestroy {
   private readonly legacyAuthCookieName = 'sambori-auth-user';
   private readonly http = inject(HttpClient);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly sessionExpired = inject(SessionExpired);
+  private sessionExpiredSubscription?: Subscription;
+  private adminRefreshTimer?: number;
+  /** Se está abriendo la pantalla de la dirección actual (al cargar o al pulsar atrás). */
+  private followingUrl = false;
+  /** Pantalla a la que ir después de iniciar sesión. */
+  private returnTo: Pagina = 'inicio';
+  private readonly handlePopState = (): void => this.openFromUrl();
   private heroCarouselTimer?: number;
   private deferredInstallPrompt: BeforeInstallPromptEvent | null = null;
   private readonly handleBeforeInstallPrompt = (event: Event): void => {
@@ -110,17 +128,19 @@ export class App implements OnDestroy {
     this.installButtonVisible.set(false);
   };
   protected readonly heroSlide = signal(0);
-  protected readonly heroImages = ['/tienda-2.png', '/tienda-3.png', '/tienda-1.png'];
+  protected readonly heroImages = ['/tienda-2.jpg', '/tienda-3.jpg', '/tienda-1.jpg'];
   protected readonly page = signal<Pagina>('inicio');
   protected readonly isRegistering = signal(false);
   protected readonly isUnauthenticatedOrderModalOpen = signal(false);
   protected readonly books = signal<Producto[]>([]);
-  protected readonly products = signal<Producto[]>([]);
-  protected readonly productSearch = signal('');
-  protected readonly productCategory = signal('');
   protected readonly pedidos = signal<Pedido[]>([]);
   protected readonly customerOrders = computed(() =>
     this.pedidos().filter((pedido) => pedido.estado.toUpperCase() !== 'CANCELADO')
+  );
+  /** Lo que el cliente tiene por pagar: sus pedidos sin cancelar ni entregar. */
+  protected readonly cartTotal = computed(() => this.customerOrders()
+    .filter((pedido) => pedido.estado.toUpperCase() !== 'ENTREGADO')
+    .reduce((total, pedido) => total + pedido.montoTotal, 0)
   );
   protected readonly hasCustomerOrders = computed(() => this.customerOrders().length > 0);
   protected readonly userNames = signal<Record<number, string>>({});
@@ -128,6 +148,11 @@ export class App implements OnDestroy {
   protected readonly usuarios = signal<Usuario[]>([]);
   protected readonly blockedUsers = computed(() => this.usuarios().filter((usuario) => usuario.bloqueado));
   protected readonly orderSearch = signal('');
+  /** Pedidos que han entrado con el panel abierto. */
+  protected readonly newOrders = signal(0);
+  protected readonly adminBooks = signal<Producto[]>([]);
+  /** Libro que se está editando; si no hay ninguno, el formulario añade uno nuevo. */
+  protected readonly editingBook = signal<Producto | null>(null);
   protected readonly pendingOrders = computed(() =>
     this.pedidos().filter((pedido) => !ESTADOS_ACABADOS.includes(pedido.estado.toUpperCase()))
   );
@@ -146,6 +171,7 @@ export class App implements OnDestroy {
   protected readonly loginIdentifier = signal('');
   protected readonly loginPassword = signal('');
   protected readonly loginError = signal('');
+  protected readonly registering = signal(false);
   protected readonly registerError = signal('');
   protected readonly registerMessage = signal('');
   protected readonly emailVerificationCode = signal('');
@@ -153,22 +179,17 @@ export class App implements OnDestroy {
   protected readonly registerData = signal<RegistroCliente>({ nombre: '', email: '', password: '' });
   protected readonly adminMessage = signal('');
   protected readonly adminError = signal('');
-  protected readonly newBook = signal({
-    nombre: '',
-    autor: '',
-    isbn: '',
-    descripcion: '',
-    precio: 0,
-    stock: 0,
-  });
+  protected readonly newBook = signal(LIBRO_VACIO);
+  protected readonly savingBook = signal(false);
   protected readonly searchTerm = signal('');
   protected readonly loading = signal(false);
   protected readonly error = signal('');
   protected readonly requestMessage = signal('');
-  protected readonly cartNotification = signal('');
+  /** Texto del botón de los libros que se están pidiendo; mientras lo hay, el botón está bloqueado. */
+  protected readonly requestedBooks = signal<Record<number, string>>({});
   protected readonly cartError = signal('');
   protected readonly cartLoading = signal(false);
-  protected readonly accountData = signal<CuentaData>({ nombre: '', email: '', password: '' });
+  protected readonly accountData = signal<CuentaData>(CUENTA_VACIA);
   protected readonly accountError = signal('');
   protected readonly accountMessage = signal('');
   protected readonly installButtonVisible = signal(false);
@@ -179,6 +200,9 @@ export class App implements OnDestroy {
       window.addEventListener('beforeinstallprompt', this.handleBeforeInstallPrompt);
       window.addEventListener('appinstalled', this.handleAppInstalled);
       this.installButtonVisible.set(!window.matchMedia('(display-mode: standalone)').matches);
+      window.addEventListener('popstate', this.handlePopState);
+      this.adminRefreshTimer = window.setInterval(() => this.refreshAdminOrders(), ADMIN_REFRESH_MS);
+      this.sessionExpiredSubscription = this.sessionExpired.detected.subscribe(() => this.handleSessionExpired());
       this.restoreAuthenticatedUser();
     }
   }
@@ -187,7 +211,10 @@ export class App implements OnDestroy {
     if (this.heroCarouselTimer !== undefined) {
       window.clearInterval(this.heroCarouselTimer);
     }
+    this.sessionExpiredSubscription?.unsubscribe();
     if (isPlatformBrowser(this.platformId)) {
+      window.clearInterval(this.adminRefreshTimer);
+      window.removeEventListener('popstate', this.handlePopState);
       window.removeEventListener('beforeinstallprompt', this.handleBeforeInstallPrompt);
       window.removeEventListener('appinstalled', this.handleAppInstalled);
     }
@@ -219,33 +246,71 @@ export class App implements OnDestroy {
 
   protected openBooks(): void {
     this.requestMessage.set('');
-    this.page.set('libros');
+    this.showPage('libros');
     setTimeout(() => this.searchBooks());
   }
 
-  protected goHome(): void {
-    this.page.set('inicio');
+  /** Cambia de pantalla y de dirección (#libros, #pedidos...), para que funcione el botón atrás. */
+  private showPage(page: Pagina): void {
+    this.page.set(page);
+    this.isUnauthenticatedOrderModalOpen.set(false);
+    const url = window.location.pathname + (page === 'inicio' ? '' : `#${page}`);
+    if (url === window.location.pathname + window.location.hash) {
+      return;
+    }
+    if (this.followingUrl) {
+      window.history.replaceState(null, '', url);
+    } else {
+      window.history.pushState(null, '', url);
+      window.scrollTo(0, 0);
+    }
   }
 
-  protected openLogin(): void {
+  /** Abre la pantalla que indica la dirección; las privadas comprueban si hay sesión. */
+  private openFromUrl(): void {
+    this.followingUrl = true;
+    switch (window.location.hash.slice(1)) {
+      case 'libros': this.openBooks(); break;
+      case 'fotocopias': this.openCopies(); break;
+      case 'fotos': this.openPhotos(); break;
+      case 'privacidad': this.openPrivacy(); break;
+      case 'pedidos': this.openCart(); break;
+      case 'cuenta': this.openAccount(); break;
+      case 'login': this.loggedUser() ? this.goHome() : this.openLogin(); break;
+      case 'admin': this.loggedUser()?.rol === 'ADMIN' ? this.openAdmin() : this.goHome(); break;
+      default: this.goHome();
+    }
+    this.followingUrl = false;
+  }
+
+  protected goHome(): void {
+    this.showPage('inicio');
+  }
+
+  protected openLogin(returnTo: Pagina = this.page() === 'login' ? this.returnTo : 'inicio'): void {
+    this.returnTo = returnTo;
     this.loginError.set('');
+    this.registerMessage.set('');
     this.isRegistering.set(false);
-    this.page.set('login');
+    this.showPage('login');
   }
 
   protected openCart(): void {
     if (!this.loggedUser()) {
-      this.openLogin();
+      this.openLogin('pedidos');
       return;
     }
 
+    const user = this.loggedUser()!;
     this.cartError.set('');
     this.cartLoading.set(true);
-    this.page.set('pedidos');
-    this.http.get<Pedido[]>(`${API}/pedidos/cliente/${this.loggedUser()!.idUsuario}`)
+    this.showPage('pedidos');
+    this.http.get<Pedido[]>(`${API}/pedidos/cliente/${user.idUsuario}`)
       .subscribe({
         next: (orders) => {
-          this.pedidos.set(orders);
+          if (this.page() !== 'admin') {
+            this.setOrders(orders, user);
+          }
           this.cartLoading.set(false);
         },
         error: () => {
@@ -261,10 +326,10 @@ export class App implements OnDestroy {
       return;
     }
     const user = this.loggedUser()!;
-    this.accountData.set({ nombre: user.nombre, email: user.email, password: '' });
+    this.accountData.set({ ...CUENTA_VACIA, nombre: user.nombre, email: user.email });
     this.accountError.set('');
     this.accountMessage.set('');
-    this.page.set('cuenta');
+    this.showPage('cuenta');
   }
 
   protected updateAccountData(field: keyof CuentaData, value: string): void {
@@ -289,16 +354,17 @@ export class App implements OnDestroy {
       nombre: data.nombre.trim(),
       email: data.email.trim(),
       password: data.password,
+      passwordActual: data.passwordActual,
     }).subscribe({
       next: (updatedUser) => {
         this.loggedUser.set(updatedUser);
-        this.accountData.set({ nombre: updatedUser.nombre, email: updatedUser.email, password: '' });
-        this.accountMessage.set('Tus datos se han actualizado correctamente.');
+        this.accountData.set({ ...CUENTA_VACIA, nombre: updatedUser.nombre, email: updatedUser.email });
+        this.accountMessage.set(data.password
+          ? 'Tus datos se han actualizado y se ha cerrado la sesión en los demás dispositivos.'
+          : 'Tus datos se han actualizado correctamente.');
       },
       error: (error) => {
-        this.accountError.set(error.status === 409
-          ? 'El email ya se encuentra registrado.'
-          : 'No se han podido guardar tus datos.');
+        this.accountError.set(this.serverMessage(error, 'No se han podido guardar tus datos.'));
       },
     });
   }
@@ -308,7 +374,7 @@ export class App implements OnDestroy {
     this.registerError.set('');
     this.registerMessage.set('');
     this.isRegistering.set(true);
-    this.page.set('login');
+    this.showPage('login');
   }
 
   protected updateRegisterData(field: keyof RegistroCliente, value: string): void {
@@ -323,7 +389,11 @@ export class App implements OnDestroy {
       this.registerError.set('Nombre, email y contraseña son obligatorios.');
       return;
     }
+    if (this.registering()) {
+      return; // doble clic: el envío del correo tarda un poco
+    }
 
+    this.registering.set(true);
     this.http.post<Usuario>(`${API}/usuarios`, {
       nombre: data.nombre.trim(),
       email: data.email.trim(),
@@ -331,6 +401,7 @@ export class App implements OnDestroy {
       rol: 'CLIENTE',
     }).subscribe({
       next: () => {
+        this.registering.set(false);
         this.loginIdentifier.set(data.email.trim());
         this.loginPassword.set('');
         this.pendingVerificationEmail.set(data.email.trim());
@@ -339,23 +410,25 @@ export class App implements OnDestroy {
         this.registerMessage.set('Te hemos enviado un código de verificación por correo.');
       },
       error: (error) => {
+        this.registering.set(false);
         this.registerError.set(error.status === 409
           ? error.error === 'El nombre de usuario ya se encuentra registrado'
             ? 'El nombre de usuario ya se encuentra registrado.'
             : 'El email ya se encuentra registrado.'
           : error.status === 503
             ? 'No se pudo enviar el correo de verificación. Comprueba la configuración SMTP.'
-          : 'No se ha podido crear la cuenta. Inténtalo de nuevo.');
+          : this.serverMessage(error, 'No se ha podido crear la cuenta. Inténtalo de nuevo.'));
       },
     });
   }
 
   protected verifyEmail(): void {
     this.registerError.set('');
+    this.registerMessage.set('');
     this.http.post(`${API}/usuarios/verificar-email`, {
       email: this.pendingVerificationEmail(),
       codigo: this.emailVerificationCode().trim(),
-    }).subscribe({
+    }, { responseType: 'text' }).subscribe({ // el servidor responde con un texto, no con JSON
       next: () => {
         this.pendingVerificationEmail.set('');
         this.emailVerificationCode.set('');
@@ -366,6 +439,25 @@ export class App implements OnDestroy {
     });
   }
 
+  protected resendCode(): void {
+    this.registerError.set('');
+    this.registerMessage.set('');
+    this.http.post<void>(`${API}/usuarios/reenviar-codigo`, { email: this.pendingVerificationEmail() }).subscribe({
+      next: () => {
+        this.emailVerificationCode.set('');
+        this.registerMessage.set('Te hemos enviado un código nuevo.');
+      },
+      error: (error) => this.registerError.set(this.serverMessage(error, 'No se ha podido enviar el código.')),
+    });
+  }
+
+  /** Deja la verificación a medias para usar otra cuenta; se puede retomar iniciando sesión. */
+  protected cancelVerification(): void {
+    this.pendingVerificationEmail.set('');
+    this.emailVerificationCode.set('');
+    this.openRegister();
+  }
+
   protected login(): void {
     this.loginError.set('');
     this.http.post<Usuario>(`${API}/usuarios/login`, {
@@ -374,24 +466,83 @@ export class App implements OnDestroy {
     }).subscribe({
       next: (user) => {
         this.loggedUser.set(user);
+        this.loginPassword.set('');
+        this.registerMessage.set('');
         if (user.rol === 'ADMIN') {
-          this.page.set('admin');
-          this.loadAdminData();
+          this.openAdmin();
         } else {
           this.loadCustomerOrders();
-          this.goHome();
+          this.openAfterLogin();
         }
       },
-      error: () => this.loginError.set('Usuario o contraseña incorrectos.'),
+      error: (error: HttpErrorResponse) => {
+        const pendingEmail = error.status === 403 ? error.error?.emailSinVerificar : null;
+        if (pendingEmail) {
+          this.loginPassword.set('');
+          this.openRegister();
+          this.pendingVerificationEmail.set(pendingEmail);
+          this.registerMessage.set('Tu correo todavía no está verificado. Escribe el código o pide otro.');
+        } else {
+          this.loginError.set(error.status === 429
+            ? this.serverMessage(error, 'Demasiados intentos. Espera unos minutos.')
+            : error.status === 401
+              ? 'Usuario o contraseña incorrectos.'
+              : 'No se ha podido conectar con la tienda. Inténtalo de nuevo en unos minutos.');
+        }
+      },
     });
+  }
+
+  private openAfterLogin(): void {
+    switch (this.returnTo) {
+      case 'pedidos': this.openCart(); break;
+      case 'libros': this.openBooks(); break;
+      case 'fotocopias': this.openCopies(); break;
+      case 'fotos': this.openPhotos(); break;
+      default: this.goHome();
+    }
+    this.returnTo = 'inicio';
   }
 
   protected logout(): void {
     this.http.post<void>(`${API}/usuarios/logout`, {}).subscribe({ error: () => undefined });
     this.loggedUser.set(null);
+    this.clearPersonalData();
+    this.goHome();
+  }
+
+  private handleSessionExpired(): void {
+    if (!this.loggedUser()) {
+      return; // visitante sin sesión: es lo normal
+    }
+    this.loggedUser.set(null);
+    this.clearPersonalData();
+    this.openLogin(this.page());
+    this.loginError.set('Tu sesión ha caducado. Vuelve a iniciar sesión.');
+  }
+
+  /** Borra lo que el usuario dejó en pantalla, para que no lo vea quien use después el mismo ordenador. */
+  private clearPersonalData(): void {
     this.pedidos.set([]);
     this.usuarios.set([]);
-    this.goHome();
+    this.userNames.set({});
+    this.orderSearch.set('');
+    this.accountData.set(CUENTA_VACIA);
+    this.cancelBookEdit();
+    this.newOrders.set(0);
+    this.requestedBooks.set({});
+    this.registerData.set({ nombre: '', email: '', password: '' });
+    this.copyFiles.set([]);
+    this.photoFiles.set([]);
+    for (const texto of [
+      this.loginIdentifier, this.loginPassword, this.loginError, this.registerError, this.registerMessage,
+      this.pendingVerificationEmail, this.emailVerificationCode, this.accountError, this.accountMessage,
+      this.requestMessage, this.cartError, this.error, this.adminMessage, this.adminError,
+      this.copySelectedPages, this.copyNotes, this.copySubmitMessage, this.copySubmitError, this.copyFormatError,
+      this.photoSubmitMessage, this.photoSubmitError, this.photoFormatError,
+    ]) {
+      texto.set('');
+    }
   }
 
   /** Recupera la sesión a partir de la cookie HttpOnly (el servidor decide quién es el usuario). */
@@ -401,15 +552,22 @@ export class App implements OnDestroy {
     this.http.get<Usuario>(`${API}/usuarios/me`).subscribe({
       next: (user) => {
         this.loggedUser.set(user);
-        if (user.rol === 'ADMIN') {
-          this.page.set('admin');
-          this.loadAdminData();
-        } else {
-          this.loadCustomerOrders();
+        if (user.rol === 'ADMIN' && ['', '#admin'].includes(window.location.hash) && this.page() === 'inicio') {
+          this.openAdmin();
+          return;
+        }
+        this.loadCustomerOrders();
+        if (this.page() === 'inicio') {
+          this.openFromUrl(); // si ya ha ido a otra pantalla, se queda en ella
         }
       },
       // 401: no hay sesión o ha caducado; se sigue como visitante.
-      error: () => this.loggedUser.set(null),
+      error: () => {
+        this.loggedUser.set(null);
+        if (this.page() === 'inicio') {
+          this.openFromUrl();
+        }
+      },
     });
   }
 
@@ -420,17 +578,66 @@ export class App implements OnDestroy {
     }
 
     this.http.get<Pedido[]>(`${API}/pedidos/cliente/${user.idUsuario}`).subscribe({
-      next: (orders) => this.pedidos.set(orders),
-      error: () => this.pedidos.set([]),
+      next: (orders) => {
+        if (this.page() !== 'admin') {
+          this.setOrders(orders, user);
+        }
+      },
+      error: () => this.setOrders([], user),
     });
   }
 
-  protected loadAdminData(): void {
+  /** Guarda los pedidos recibidos, salvo que mientras llegaban se haya cerrado la sesión. */
+  private setOrders(orders: Pedido[], user: Usuario): void {
+    if (this.loggedUser()?.idUsuario === user.idUsuario) {
+      this.pedidos.set(orders);
+    }
+  }
+
+  /** Busca pedidos nuevos mientras el panel está abierto. Si falla, se vuelve a probar en la siguiente vuelta. */
+  private refreshAdminOrders(): void {
+    if (this.page() !== 'admin' || this.loggedUser()?.rol !== 'ADMIN') {
+      return;
+    }
+    const lastId = Math.max(0, ...this.pedidos().map((pedido) => pedido.idPedido));
+    this.http.get<Pedido[]>(`${API}/pedidos`).subscribe({
+      next: (pedidos) => {
+        if (this.page() !== 'admin') {
+          return;
+        }
+        const added = pedidos.filter((pedido) => pedido.idPedido > lastId).length;
+        this.pedidos.set(pedidos);
+        this.newOrders.update((count) => count + added);
+        if (added > 0) {
+          this.loadUsers(); // puede ser de un cliente recién registrado
+        }
+      },
+      error: () => undefined,
+    });
+  }
+
+  protected openAdmin(): void {
+    this.newOrders.set(0);
+    this.showPage('admin');
+    this.loadAdminData();
+  }
+
+  private loadAdminData(): void {
+    const user = this.loggedUser()!;
     this.adminError.set('');
     this.http.get<Pedido[]>(`${API}/pedidos`).subscribe({
-      next: (pedidos) => this.pedidos.set(pedidos),
+      next: (pedidos) => {
+        if (this.page() === 'admin') {
+          this.setOrders(pedidos, user);
+        }
+      },
       error: () => this.adminError.set('No se han podido cargar los pedidos.'),
     });
+    this.loadUsers();
+    this.loadAdminBooks();
+  }
+
+  private loadUsers(): void {
     this.http.get<Usuario[]>(`${API}/usuarios`).subscribe({
       next: (usuarios) => {
         this.usuarios.set(usuarios.filter((usuario) => usuario.rol.toUpperCase() !== 'ADMIN'));
@@ -483,17 +690,20 @@ export class App implements OnDestroy {
     }
   }
 
-  protected markOrderAsFinished(pedido: Pedido): void {
+  /** LISTO: se avisa al cliente por correo. ENTREGADO: ya lo ha recogido y pagado. */
+  protected markOrder(pedido: Pedido, nuevoEstado: 'LISTO' | 'ENTREGADO'): void {
+    if (nuevoEstado === 'LISTO' && !window.confirm(
+      `¿Está terminado el pedido #${pedido.idPedido}? Se avisará al cliente por correo y se borrará su archivo.`)) {
+      return;
+    }
     this.adminError.set('');
-    this.http.patch<Pedido>(`${API}/pedidos/${pedido.idPedido}/estado`, {
-      nuevoEstado: 'LISTO',
-    }).subscribe({
+    this.http.patch<Pedido>(`${API}/pedidos/${pedido.idPedido}/estado`, { nuevoEstado }).subscribe({
       next: (updatedOrder) => {
         this.pedidos.update((orders) => orders.map((order) =>
           order.idPedido === updatedOrder.idPedido ? updatedOrder : order
         ));
       },
-      error: () => this.adminError.set('No se ha podido marcar el pedido como terminado.'),
+      error: () => this.adminError.set('No se ha podido cambiar el estado del pedido.'),
     });
   }
 
@@ -502,6 +712,9 @@ export class App implements OnDestroy {
   }
 
   protected cancelOrder(pedido: Pedido): void {
+    if (!window.confirm(`¿Seguro que quieres cancelar el pedido #${pedido.idPedido}? No se puede deshacer.`)) {
+      return;
+    }
     this.cartError.set('');
     this.http.patch<Pedido>(`${API}/pedidos/${pedido.idPedido}/estado`, {
       nuevoEstado: 'CANCELADO',
@@ -526,46 +739,97 @@ export class App implements OnDestroy {
   protected updateNewBook(field: keyof ReturnType<typeof this.newBook>, value: string): void {
     this.newBook.update((book) => ({
       ...book,
-      [field]: field === 'precio' || field === 'stock' ? Number(value) : value,
+      [field]: field === 'precio' ? Number(value) : value,
     }));
   }
 
-  protected addBook(): void {
+  protected saveBook(): void {
     this.adminMessage.set('');
     this.adminError.set('');
     const book = this.newBook();
-    if (!book.nombre.trim() || book.precio <= 0 || book.stock < 0) {
-      this.adminError.set('Indica un título, un precio mayor que cero y un stock válido.');
+    if (!book.nombre.trim() || book.precio <= 0) {
+      this.adminError.set('Indica un título y un precio mayor que cero.');
       return;
     }
 
-    this.http.post<Producto>(`${API}/productos`, {
-      ...book,
-      categoria: 'Libros',
-    }).subscribe({
+    if (this.savingBook()) {
+      return; // doble clic
+    }
+
+    this.savingBook.set(true);
+    const editing = this.editingBook();
+    const request = editing
+      ? this.http.put<Producto>(`${API}/productos/${editing.idProducto}`, book)
+      : this.http.post<Producto>(`${API}/productos`, { ...book, categoria: 'Libros' });
+    request.subscribe({
       next: () => {
-        this.adminMessage.set('Libro añadido correctamente al catálogo.');
-        this.newBook.set({ nombre: '', autor: '', isbn: '', descripcion: '', precio: 0, stock: 0 });
+        this.savingBook.set(false);
+        this.adminMessage.set(editing ? 'Libro modificado correctamente.' : 'Libro añadido correctamente al catálogo.');
+        this.cancelBookEdit();
+        this.loadAdminBooks();
       },
-      error: () => this.adminError.set('No se ha podido añadir el libro.'),
+      error: (error) => {
+        this.savingBook.set(false);
+        this.adminError.set(this.serverMessage(error, 'No se ha podido guardar el libro.'));
+      },
+    });
+  }
+
+  protected editBook(book: Producto): void {
+    this.adminMessage.set('');
+    this.adminError.set('');
+    this.editingBook.set(book);
+    this.newBook.set({
+      nombre: book.nombre,
+      autor: book.autor ?? '',
+      isbn: book.isbn ?? '',
+      descripcion: book.descripcion ?? '',
+      precio: book.precio,
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  protected cancelBookEdit(): void {
+    this.editingBook.set(null);
+    this.newBook.set(LIBRO_VACIO);
+  }
+
+  /** Los pedidos de ese libro no se pierden: guardan una copia de sus datos. */
+  protected deleteBook(book: Producto): void {
+    if (!window.confirm(`¿Borrar «${book.nombre}» del catálogo? No se puede deshacer.`)) {
+      return;
+    }
+    this.adminMessage.set('');
+    this.adminError.set('');
+    this.http.delete<void>(`${API}/productos/${book.idProducto}`).subscribe({
+      next: () => {
+        this.adminMessage.set('Libro borrado.');
+        if (this.editingBook()?.idProducto === book.idProducto) {
+          this.cancelBookEdit();
+        }
+        this.loadAdminBooks();
+      },
+      error: (error) => this.adminError.set(this.serverMessage(error, 'No se ha podido borrar el libro.')),
+    });
+  }
+
+  private loadAdminBooks(): void {
+    this.http.get<Producto[]>(`${API}/productos/buscar-libros`).subscribe({
+      next: (books) => this.adminBooks.set(books.sort((a, b) => a.nombre.localeCompare(b.nombre))),
+      error: () => this.adminError.set('No se han podido cargar los libros.'),
     });
   }
 
   protected openCopies(): void {
-    this.page.set('fotocopias');
+    this.showPage('fotocopias');
   }
 
   protected openPhotos(): void {
-    this.page.set('fotos');
-  }
-
-  protected openProducts(): void {
-    this.page.set('productos');
-    setTimeout(() => this.searchProducts());
+    this.showPage('fotos');
   }
 
   protected openPrivacy(): void {
-    this.page.set('privacidad');
+    this.showPage('privacidad');
   }
 
   protected searchBooks(): void {
@@ -585,61 +849,19 @@ export class App implements OnDestroy {
       });
   }
 
-  protected searchProducts(): void {
-    this.loading.set(true);
-    this.error.set('');
-    const params = new URLSearchParams();
-    const search = this.productSearch().trim();
-    const category = this.productCategory();
-    if (search) {
-      params.set('buscar', search);
-    }
-    if (category) {
-      params.set('categoria', category);
-    }
-    const query = params.toString();
-    this.http.get<Producto[]>(`${API}/productos${query ? `?${query}` : ''}`)
-      .subscribe({
-        next: (products) => {
-          this.products.set(products);
-          this.loading.set(false);
-        },
-        error: () => {
-          this.error.set('No se han podido cargar los productos. Comprueba que el backend esté iniciado.');
-          this.loading.set(false);
-        },
-      });
-  }
-
-  protected requestProduct(product: Producto): void {
-    if (!this.loggedUser()) {
-      this.isUnauthenticatedOrderModalOpen.set(true);
-      return;
-    }
-
-    this.requestMessage.set('');
-    this.http.post<Pedido>(`${API}/pedidos/compra`, {
-      idCliente: this.loggedUser()!.idUsuario,
-      items: [{ idProducto: product.idProducto, cantidad: 1 }],
-      notas: `Solicitud de producto: ${product.nombre}`,
-    }).subscribe({
-      next: (order) => {
-        this.pedidos.update((orders) => [order, ...orders]);
-        this.requestMessage.set(`Hemos recibido tu pedido de «${product.nombre}».`);
-        this.cartNotification.set(`«${product.nombre}» se ha añadido al carrito correctamente.`);
-        window.setTimeout(() => this.cartNotification.set(''), 3500);
-      },
-      error: () => this.error.set('No se ha podido registrar el pedido. Inténtalo de nuevo.'),
-    });
-  }
-
   protected requestBook(book: Producto): void {
     if (!this.loggedUser()) {
       this.isUnauthenticatedOrderModalOpen.set(true);
       return;
     }
 
+    if (this.requestedBooks()[book.idProducto]) {
+      return; // doble clic
+    }
+
     this.requestMessage.set('');
+    this.error.set('');
+    this.setRequestedBook(book, 'Enviando…');
     const clienteId = this.loggedUser()!.idUsuario;
     this.http.post<Pedido>(`${API}/pedidos/libros`, {
       idCliente: clienteId,
@@ -648,9 +870,18 @@ export class App implements OnDestroy {
       next: (order) => {
         this.pedidos.update((orders) => [order, ...orders]);
         this.requestMessage.set(`Hemos recibido tu pedido de «${book.nombre}».`);
+        this.setRequestedBook(book, 'Pedido ✓');
+        window.setTimeout(() => this.setRequestedBook(book, ''), 3000);
       },
-      error: () => this.error.set('No se ha podido registrar el pedido. Inténtalo de nuevo.'),
+      error: (error) => {
+        this.setRequestedBook(book, '');
+        this.error.set(this.serverMessage(error, 'No se ha podido registrar el pedido. Inténtalo de nuevo.'));
+      },
     });
+  }
+
+  private setRequestedBook(book: Producto, text: string): void {
+    this.requestedBooks.update((books) => ({ ...books, [book.idProducto]: text }));
   }
 
   protected closeUnauthenticatedOrderModal(): void {
@@ -659,7 +890,7 @@ export class App implements OnDestroy {
 
   protected goToLoginFromOrderModal(): void {
     this.closeUnauthenticatedOrderModal();
-    this.openLogin();
+    this.openLogin('libros');
   }
 
   protected coverUrl(book: Producto): string {
@@ -668,6 +899,8 @@ export class App implements OnDestroy {
       : '';
   }
 
+  /** Hay archivos enviándose: bloquea los botones para no duplicar pedidos. */
+  protected readonly uploading = signal(false);
   protected readonly copyFiles = signal<File[]>([]);
   protected readonly copyFormatError = signal('');
   protected readonly copySize = signal('A4');
@@ -772,10 +1005,20 @@ export class App implements OnDestroy {
     const invalid = incoming.filter((file) => !allowed.includes(file.name.split('.').pop()?.toLowerCase() ?? ''));
     if (invalid.length > 0) {
       this.copyFormatError.set('Solo se aceptan archivos PDF, DOC, DOCX, ODT, JPG y PNG.');
+    } else if (this.tooBig(incoming).length > 0) {
+      this.copyFormatError.set(this.tooBigMessage(incoming));
     } else {
       this.copyFormatError.set('');
       this.copyFiles.update((files) => [...files, ...incoming]);
     }
+  }
+
+  private tooBig(files: File[]): File[] {
+    return files.filter((file) => file.size > MAX_FILE_MB * 1024 * 1024);
+  }
+
+  private tooBigMessage(files: File[]): string {
+    return `Cada archivo puede ocupar ${MAX_FILE_MB} MB como máximo: ${this.tooBig(files).map((file) => file.name).join(', ')}.`;
   }
 
   protected removeCopyFile(index: number): void {
@@ -805,12 +1048,12 @@ export class App implements OnDestroy {
     return pages.size > 0 ? pages.size : null;
   }
 
-  protected submitCopyRequest(): void {
+  protected async submitCopyRequest(): Promise<void> {
     if (!this.loggedUser()) {
-      this.openLogin();
+      this.openLogin('fotocopias');
       return;
     }
-    if (this.copyFiles().length === 0) {
+    if (this.copyFiles().length === 0 || this.uploading()) {
       return;
     }
 
@@ -822,19 +1065,7 @@ export class App implements OnDestroy {
       this.copySubmitError.set('Indica las páginas con un formato válido, por ejemplo: 1,3-5,8.');
       return;
     }
-    const file = this.copyFiles()[0];
-    const formData = new FormData();
-    formData.append('idCliente', String(this.loggedUser()!.idUsuario));
-    formData.append('tamanoPapel', this.copySize());
-    formData.append('gramaje', this.copyPaper());
-    formData.append('tipoFotocopia', this.copyColour() === 'color' ? 'Color' : 'Blanco y negro');
-    formData.append('caras', this.copySides());
-    formData.append('encuadernado', this.copyBinding());
-    formData.append('numeroPaginas', String(selectedPageCount ?? Math.max(1, this.copyQuantity())));
-    formData.append('paginasSeleccionadas', selectedPages);
-    formData.append('diapositivasPorPagina', this.copyDocumentType() === 'diapositivas' ? this.slidesPerPage() : '1');
-    formData.append('numeroCopias', '1');
-    formData.append('plastificado', String(this.copyLaminated()));
+
     const configuration = [
       `Páginas: ${selectedPages || 'Todas'}`,
       `Tamaño: ${this.copySize()}`,
@@ -844,26 +1075,75 @@ export class App implements OnDestroy {
       `Encuadernación: ${this.copyBinding() === 'ninguno' ? 'Sin encuadernar' : `${this.copyBinding()} páginas`}`,
     ].join(' · ');
     const notes = this.copyNotes().trim();
-    formData.append('notas', notes ? `${configuration} · ${notes}` : configuration);
-    formData.append('archivo', file, file.name);
-    this.http.post<Pedido>(`${API}/pedidos/fotocopias/upload`, formData).subscribe({
-      next: (order) => {
-        this.pedidos.update((orders) => [order, ...orders]);
-        this.copySubmitMessage.set('Solicitud enviada correctamente. La revisaremos en el panel de administración.');
-        this.copyNotes.set('');
-        this.copySelectedPages.set('');
-      },
-      error: (error: HttpErrorResponse) => {
-        const message = typeof error.error === 'string'
-          ? error.error
-          : error.error?.message;
-        this.copySubmitError.set(
-          typeof message === 'string' && message.trim()
-            ? message
-            : 'No se ha podido enviar la solicitud. Inténtalo de nuevo.'
-        );
-      },
+
+    const { sent, errors } = await this.sendOrderPerFile(`${API}/pedidos/fotocopias/upload`, this.copyFiles, {
+      idCliente: String(this.loggedUser()!.idUsuario),
+      tamanoPapel: this.copySize(),
+      gramaje: this.copyPaper(),
+      tipoFotocopia: this.copyColour() === 'color' ? 'Color' : 'Blanco y negro',
+      caras: this.copySides(),
+      encuadernado: this.copyBinding(),
+      paginasSeleccionadas: selectedPages,
+      diapositivasPorPagina: this.copyDocumentType() === 'diapositivas' ? this.slidesPerPage() : '1',
+      numeroCopias: String(Math.max(1, Math.floor(this.copyQuantity()))),
+      plastificado: String(this.copyLaminated()),
+      notas: notes ? `${configuration} · ${notes}` : configuration,
     });
+    this.copySubmitMessage.set(this.sentMessage(sent));
+    this.copySubmitError.set(errors.join(' '));
+    if (errors.length === 0) {
+      this.copyNotes.set('');
+      this.copySelectedPages.set('');
+    }
+  }
+
+  /**
+   * Crea un pedido por cada archivo, de uno en uno y con las mismas opciones.
+   * Los enviados salen de la lista; los que fallan se quedan para poder reintentarlos.
+   */
+  private async sendOrderPerFile(url: string, files: WritableSignal<File[]>, options: Record<string, string>):
+    Promise<{ sent: number; errors: string[] }> {
+    const errors: string[] = [];
+    let sent = 0;
+    const userId = this.loggedUser()?.idUsuario;
+    this.uploading.set(true);
+    for (const file of files()) {
+      const formData = new FormData();
+      Object.entries(options).forEach(([name, value]) => formData.append(name, value));
+      formData.append('archivo', file, file.name);
+      try {
+        const order = await firstValueFrom(this.http.post<Pedido>(url, formData));
+        if (this.loggedUser()?.idUsuario !== userId) {
+          break; // ha cerrado sesión mientras se enviaba
+        }
+        this.pedidos.update((orders) => [order, ...orders]);
+        files.update((pending) => pending.filter((other) => other !== file));
+        sent += 1;
+      } catch (error) {
+        if (this.loggedUser()?.idUsuario !== userId) {
+          break;
+        }
+        errors.push(`${file.name}: ${this.serverMessage(error, 'No se ha podido enviar la solicitud. Inténtalo de nuevo.')}`);
+      }
+    }
+    this.uploading.set(false);
+    return this.loggedUser()?.idUsuario === userId ? { sent, errors } : { sent: 0, errors: [] };
+  }
+
+  /** Mensaje de error del servidor o, si no trae ninguno, el indicado. */
+  private serverMessage(error: unknown, fallback: string): string {
+    const body = error instanceof HttpErrorResponse ? error.error : null;
+    const message = typeof body === 'string' ? body : body?.message;
+    return typeof message === 'string' && message.trim() ? message : fallback;
+  }
+
+  private sentMessage(sent: number): string {
+    if (sent === 0) {
+      return '';
+    }
+    return sent === 1
+      ? 'Solicitud enviada correctamente. La revisaremos en el panel de administración.'
+      : `${sent} solicitudes enviadas correctamente, una por archivo. Las revisaremos en el panel de administración.`;
   }
 
   protected handlePhotoFileInput(event: Event): void {
@@ -884,6 +1164,8 @@ export class App implements OnDestroy {
     const invalid = incoming.filter((file) => !allowed.includes(file.name.split('.').pop()?.toLowerCase() ?? ''));
     if (invalid.length > 0) {
       this.photoFormatError.set('Solo se aceptan fotografías JPG, JPEG, PNG y WEBP.');
+    } else if (this.tooBig(incoming).length > 0) {
+      this.photoFormatError.set(this.tooBigMessage(incoming));
     } else {
       this.photoFormatError.set('');
       this.photoFiles.update((files) => [...files, ...incoming]);
@@ -894,28 +1176,24 @@ export class App implements OnDestroy {
     this.photoFiles.update((files) => files.filter((_, fileIndex) => fileIndex !== index));
   }
 
-  protected submitPhotoRequest(): void {
+  protected async submitPhotoRequest(): Promise<void> {
     if (!this.loggedUser()) {
-      this.openLogin();
+      this.openLogin('fotos');
       return;
     }
-    if (this.photoFiles().length === 0) return;
+    if (this.photoFiles().length === 0 || this.uploading()) {
+      return;
+    }
 
     this.photoSubmitMessage.set('');
     this.photoSubmitError.set('');
-    const file = this.photoFiles()[0];
-    const formData = new FormData();
-    formData.append('idCliente', String(this.loggedUser()!.idUsuario));
-    formData.append('tipoImpresion', this.photoType());
-    formData.append('tamano', this.photoSize());
-    formData.append('numeroCopias', String(Math.max(1, this.photoQuantity())));
-    formData.append('archivo', file, file.name);
-    this.http.post<Pedido>(`${API}/pedidos/fotografias/upload`, formData).subscribe({
-      next: (order) => {
-        this.pedidos.update((orders) => [order, ...orders]);
-        this.photoSubmitMessage.set('Solicitud enviada correctamente. La revisaremos en el panel de administración.');
-      },
-      error: () => this.photoSubmitError.set('No se ha podido enviar la solicitud. Inténtalo de nuevo.'),
+    const { sent, errors } = await this.sendOrderPerFile(`${API}/pedidos/fotografias/upload`, this.photoFiles, {
+      idCliente: String(this.loggedUser()!.idUsuario),
+      tipoImpresion: this.photoType(),
+      tamano: this.photoSize(),
+      numeroCopias: String(Math.max(1, Math.floor(this.photoQuantity()))),
     });
+    this.photoSubmitMessage.set(this.sentMessage(sent));
+    this.photoSubmitError.set(errors.join(' '));
   }
 }
