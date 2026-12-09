@@ -1,699 +1,1503 @@
 @switch (page()) {
-@case ('admin') {
-  <div class="page-shell admin-page">
-    <header class="topbar admin-topbar">
-      <ng-container *ngTemplateOutlet="brandLink" />
-      <div class="admin-user">
-        <span>Administradora: <strong>{{ loggedUser()?.nombre }}</strong></span>
-        <button type="button" class="secondary-button" (click)="goHome()">Volver a la página principal</button>
-        <button type="button" class="secondary-button" (click)="logout()">Cerrar sesión</button>
-      </div>
-    </header>
-    <main class="admin-content">
-      <section class="admin-heading">
-        <p class="eyebrow">Panel privado</p>
-        <h1>Panel de administración</h1>
-        <p>Gestiona los pedidos y los libros del catálogo.</p>
-      </section>
-      <nav class="admin-tabs" aria-label="Secciones de administración">
-        <button type="button" [class.active]="adminTab() === 'pending'" (click)="adminTab.set('pending')">Pedidos pendientes</button>
-        <button type="button" [class.active]="adminTab() === 'completed'" (click)="adminTab.set('completed')">Pedidos acabados</button>
-        <button type="button" [class.active]="adminTab() === 'books'" (click)="adminTab.set('books')">Libros</button>
-        <button type="button" [class.active]="adminTab() === 'users'" (click)="adminTab.set('users')">Usuarios registrados</button>
-        <button type="button" [class.active]="adminTab() === 'blocked'" (click)="adminTab.set('blocked')">Usuarios bloqueados</button>
-      </nav>
-      @if (newOrders() > 0) {
-        <p class="feedback success-feedback" role="status">
-          {{ newOrders() === 1 ? 'Ha entrado 1 pedido nuevo.' : 'Han entrado ' + newOrders() + ' pedidos nuevos.' }}
-          <button class="text-button" type="button" (click)="adminTab.set('pending'); newOrders.set(0)">Ver</button>
-        </p>
-      }
-      @if (adminTab() === 'users' || adminTab() === 'blocked') {
-        <section class="admin-card admin-users-card">
-          <h2>{{ adminTab() === 'blocked' ? 'Usuarios bloqueados' : 'Usuarios registrados' }}</h2>
-          @if (adminError()) { <p class="feedback error-feedback">{{ adminError() }}</p> }
-          @if ((adminTab() === 'blocked' ? blockedUsers().length : usuarios().length) === 0 && !adminError()) {
-            <p class="empty-state">{{ adminTab() === 'blocked' ? 'No hay usuarios bloqueados.' : 'No hay usuarios registrados.' }}</p>
-          }
-          <div class="users-list">
-            @for (usuario of (adminTab() === 'blocked' ? blockedUsers() : usuarios()); track usuario.idUsuario) {
-              <article class="user-row">
-                <div>
-                  <strong>{{ usuario.nombre }}</strong>
-                  <span>{{ usuario.email }}</span>
-                  <small>{{ usuario.rol }}</small>
-                </div>
-                <button class="user-block-button" type="button" (click)="toggleUserBlock(usuario)">
-                  {{ usuario.bloqueado ? 'Desbloquear' : 'Bloquear' }}
-                </button>
-              </article>
-            }
-          </div>
-        </section>
-      } @else if (adminTab() === 'books') {
-        <section class="admin-card admin-book-card">
-          <h2>{{ editingBook() ? 'Editar libro' : 'Añadir libro' }}</h2>
-          <form class="admin-form" (submit)="$event.preventDefault(); saveBook()">
-            <label>Título<input required [value]="newBook().nombre" (input)="updateNewBook('nombre', $any($event.target).value)" /></label>
-            <label>Autor<input [value]="newBook().autor" (input)="updateNewBook('autor', $any($event.target).value)" /></label>
-            <label>ISBN<input [value]="newBook().isbn" (input)="updateNewBook('isbn', $any($event.target).value)" /></label>
-            <label>Descripción<textarea [value]="newBook().descripcion" (input)="updateNewBook('descripcion', $any($event.target).value)"></textarea></label>
-            <label>Precio (€)<input type="number" min="0.01" step="0.01" [value]="newBook().precio" (input)="updateNewBook('precio', $any($event.target).value)" /></label>
-            <button class="primary-button" type="submit" [disabled]="savingBook()">{{ editingBook() ? 'Guardar cambios' : 'Añadir libro' }}</button>
-            @if (editingBook()) { <button class="secondary-button" type="button" (click)="cancelBookEdit()">Cancelar</button> }
-          </form>
-          @if (adminMessage()) { <p class="feedback success-feedback">{{ adminMessage() }}</p> }
-          @if (adminError()) { <p class="feedback error-feedback">{{ adminError() }}</p> }
-        </section>
-        <section class="admin-card admin-users-card">
-          <h2>Libros del catálogo</h2>
-          <div class="users-list">
-            @for (book of adminBooks(); track book.idProducto) {
-              <article class="user-row">
-                <div>
-                  <strong>{{ book.nombre }}</strong>
-                  <span>{{ book.autor || 'Autor no indicado' }} · {{ book.precio | number:'1.2-2' }} €</span>
-                </div>
-                <span class="book-actions">
-                  <button class="secondary-button" type="button" (click)="editBook(book)">Editar</button>
-                  <button class="user-block-button" type="button" (click)="deleteBook(book)">Borrar</button>
-                </span>
-              </article>
-            } @empty {
-              <p class="empty-state">No hay libros en el catálogo.</p>
-            }
-          </div>
-        </section>
-      } @else {
-        <section class="admin-card admin-orders-card">
-          <h2>{{ adminTab() === 'pending' ? 'Pedidos pendientes' : 'Pedidos acabados' }}</h2>
-          @if (adminError()) { <p class="feedback error-feedback">{{ adminError() }}</p> }
-          <label class="order-search">
-            <span class="sr-only">Buscar pedidos por persona</span>
-            <input type="search" placeholder="Buscar por nombre de cliente..." [value]="orderSearch()" (input)="orderSearch.set($any($event.target).value)" />
-          </label>
-          @if (visibleOrders().length === 0 && !adminError()) {
-            <p class="empty-state">No hay pedidos en esta sección.</p>
-          }
-          <div class="orders-list">
-            @for (pedido of visibleOrders(); track pedido.idPedido) {
-              <article class="order-row" [class.cancelled-order]="pedido.estado.toUpperCase() === 'CANCELADO'">
-                <div>
-                  <strong>Pedido #{{ pedido.idPedido }}</strong>
-                  <span>{{ pedido.tipoPedido }}</span>
-                  <span>Realizado por: <strong>{{ customerName(pedido) }}</strong></span>
-                  @if (pedido.tipoPedido === 'LIBRO') {
-                    <span class="order-detail"><strong>Libro:</strong> {{ orderDetails(pedido).titulo || 'Sin título' }}</span>
-                    <span class="order-detail"><strong>Autor:</strong> {{ orderDetails(pedido).autor || 'No indicado' }}</span>
-                    @if (orderDetails(pedido).isbn) {
-                      <span class="order-detail"><strong>ISBN:</strong> {{ orderDetails(pedido).isbn }}</span>
-                    }
-                  } @else if (pedido.tipoPedido === 'FOTOCOPIAS') {
-                    <span class="order-detail"><strong>Formato:</strong> {{ orderDetails(pedido).tipoFotocopia || 'No indicado' }}</span>
-                    <span class="order-detail"><strong>Papel:</strong> {{ orderDetails(pedido).tamanoPapel || 'A4' }} · {{ orderDetails(pedido).gramaje || '80g' }} · {{ orderDetails(pedido).caras === '2' ? '2 caras' : '1 cara' }}</span>
-                    <span class="order-detail"><strong>Páginas:</strong> {{ orderDetails(pedido).paginasSeleccionadas || 'Todas' }}</span>
-                    <span class="order-detail"><strong>Copias:</strong> {{ orderDetails(pedido).numeroCopias || 1 }} · <strong>Páginas:</strong> {{ orderDetails(pedido).numeroPaginas || 1 }}</span>
-                    @if (orderDetails(pedido).plastificado) {
-                      <span class="order-detail"><strong>Plastificado:</strong> Sí</span>
-                    }
-                    <span class="order-detail"><strong>Archivo:</strong> {{ orderDetails(pedido).nombreArchivo || 'No adjuntado' }}</span>
-                    @if (pedido.archivoDisponible) {
-                      <button class="file-download-button" type="button" (click)="downloadOrderFile(pedido)">⬇ Descargar archivo</button>
-                    }
-                    @if (orderDetails(pedido).observaciones) {
-                      <span class="order-detail"><strong>Observaciones:</strong> {{ orderDetails(pedido).observaciones }}</span>
-                    }
-                  } @else if (pedido.tipoPedido === 'FOTOGRAFIAS') {
-                    <span class="order-detail"><strong>Tipo:</strong> {{ photoTypeLabel(orderDetails(pedido).tipoImpresion) }} · <strong>Formato:</strong> {{ photoSizeLabel(orderDetails(pedido).tipoImpresion, orderDetails(pedido).tamano) }}</span>
-                    <span class="order-detail"><strong>Copias:</strong> {{ orderDetails(pedido).numeroCopias || 1 }}</span>
-                    <span class="order-detail"><strong>Archivo:</strong> {{ orderDetails(pedido).nombreArchivo || 'No adjuntado' }}</span>
-                    @if (pedido.archivoDisponible) {
-                      <button class="file-download-button" type="button" (click)="downloadOrderFile(pedido)">⬇ Descargar fotografía</button>
-                    }
-                    @if (orderDetails(pedido).observaciones) {
-                      <span class="order-detail"><strong>Observaciones:</strong> {{ orderDetails(pedido).observaciones }}</span>
-                    }
-                  }
-                  @if (orderDetails(pedido).notas) {
-                    <span class="order-detail order-notes"><strong>Notas del pedido:</strong> {{ orderDetails(pedido).notas }}</span>
-                  }
-                </div>
-                <div><strong>{{ pedido.montoTotal | number:'1.2-2' }} €</strong><span class="order-status">{{ orderStatus(pedido) }}</span></div>
-                <div class="order-actions">
-                  <time>{{ pedido.fecha | date:'dd/MM/yyyy HH:mm' }}</time>
-                  @if (adminTab() === 'pending' && pedido.estado.toUpperCase() !== 'CANCELADO') {
-                    <button class="finish-order-button" type="button" (click)="markOrder(pedido, 'LISTO')">Terminados</button>
-                  } @else if (adminTab() === 'completed' && pedido.estado.toUpperCase() !== 'ENTREGADO') {
-                    <button class="finish-order-button" type="button" (click)="markOrder(pedido, 'ENTREGADO')">Entregado</button>
-                  } @else if (pedido.estado.toUpperCase() === 'CANCELADO') {
-                    <button class="remove-order-button" type="button" (click)="removeCancelledOrder(pedido)">Quitar</button>
-                  }
-                </div>
-              </article>
-            }
-          </div>
-        </section>
-      }
-    </main>
-  </div>
-} @case ('login') {
-  <div class="page-shell login-page">
-    <main class="login-card">
-      <span class="brand-mark" aria-hidden="true"><span class="brand-fold"></span></span>
-      @if (isRegistering() && pendingVerificationEmail()) {
-        <div class="verify">
-          <span class="verify-icon" aria-hidden="true">✉</span>
-          <h1>Revisa tu correo</h1>
-          <p>Te hemos enviado un código de 6 cifras a</p>
-          <p class="verify-email">{{ pendingVerificationEmail() }}</p>
-
-          <form class="verify-form" (submit)="$event.preventDefault(); verifyEmail()">
-            <label for="verify-code">Escribe aquí el código</label>
-            <input id="verify-code" required inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="000000" [value]="emailVerificationCode()" (input)="emailVerificationCode.set($any($event.target).value)" />
-            <button class="primary-button" type="submit">Verificar correo</button>
-          </form>
-          @if (registerError()) { <p class="feedback error-feedback">{{ registerError() }}</p> }
-          @if (registerMessage()) { <p class="feedback success-feedback">{{ registerMessage() }}</p> }
-
-          <div class="verify-help">
-            <p><strong>¿No te ha llegado?</strong> Mira en la carpeta de correo no deseado (spam). El código vale 10 minutos.</p>
-            <button class="secondary-button" type="button" (click)="resendCode()">Enviar otro código</button>
-            <button class="text-button" type="button" (click)="cancelVerification()">Usar otro correo</button>
-          </div>
+  @case ('admin') {
+    <div class="page-shell admin-page">
+      <header class="topbar admin-topbar">
+        <ng-container *ngTemplateOutlet="brandLink" />
+        <div class="admin-user">
+          <span
+            >Administradora: <strong>{{ loggedUser()?.nombre }}</strong></span
+          >
+          <button type="button" class="secondary-button" (click)="goHome()">
+            Volver a la página principal
+          </button>
+          <button type="button" class="secondary-button" (click)="logout()">Cerrar sesión</button>
         </div>
-      } @else if (isRegistering()) {
-        <h1>Crear cuenta</h1>
-        <p>Regístrate como cliente para encargar libros y hacer pedidos.</p>
-        <form class="admin-form" (submit)="$event.preventDefault(); register()">
-          <label>Nombre<input required autocomplete="name" [value]="registerData().nombre" (input)="updateRegisterData('nombre', $any($event.target).value)" /></label>
-          <label>Correo electrónico<input required type="email" autocomplete="email" [value]="registerData().email" (input)="updateRegisterData('email', $any($event.target).value)" /></label>
-          <label>Contraseña <span class="field-help">(8 caracteres o más)</span><input required type="password" minlength="8" autocomplete="new-password" [value]="registerData().password" (input)="updateRegisterData('password', $any($event.target).value)" /></label>
-          <button class="primary-button login-submit" type="submit" [disabled]="registering()">{{ registering() ? 'Creando la cuenta…' : 'Registrarme' }}</button>
-        </form>
-        @if (registerError()) { <p class="feedback error-feedback">{{ registerError() }}</p> }
-        <button class="text-button" type="button" (click)="openLogin()">Ya tengo una cuenta</button>
-      } @else {
-        <h1>Iniciar sesión</h1>
-        <form class="admin-form" (submit)="$event.preventDefault(); login()">
-          <label>Usuario o correo<input required autocomplete="username" [value]="loginIdentifier()" (input)="loginIdentifier.set($any($event.target).value)" /></label>
-          <label>Contraseña<input required type="password" autocomplete="current-password" [value]="loginPassword()" (input)="loginPassword.set($any($event.target).value)" /></label>
-          <button class="primary-button login-submit" type="submit">Entrar</button>
-        </form>
-        @if (loginError()) { <p class="feedback error-feedback">{{ loginError() }}</p> }
-        @if (registerMessage()) { <p class="feedback login-feedback success-feedback">{{ registerMessage() }}</p> }
-        <button class="text-button" type="button" (click)="openRegister()">¿Aún no tienes cuenta? Regístrate</button>
-      }
-      <button class="back-button" type="button" (click)="goHome()">← Volver al inicio</button>
-    </main>
-  </div>
-} @case ('cuenta') {
-  <div class="page-shell account-page">
-    <button class="back-button" type="button" (click)="goHome()">← Volver al inicio</button>
-    <ng-container *ngTemplateOutlet="simpleHeader" />
-    <main class="account-content">
-      <section class="account-heading">
-        <p class="eyebrow">Mi cuenta</p>
-        <h1>Datos personales</h1>
-        <p>Actualiza tu nombre, correo electrónico o contraseña.</p>
-      </section>
-      <section class="account-card">
-        <form class="admin-form" (submit)="$event.preventDefault(); saveAccount()">
-          <label>Nombre de usuario<input required autocomplete="name" [value]="accountData().nombre" (input)="updateAccountData('nombre', $any($event.target).value)" /></label>
-          <label>Correo electrónico<input required inputmode="email" autocomplete="email" [value]="accountData().email" (input)="updateAccountData('email', $any($event.target).value)" /></label>
-          <label>Contraseña actual <span class="field-help">(solo para cambiarla)</span><input type="password" autocomplete="current-password" [required]="!!accountData().password" [value]="accountData().passwordActual" (input)="updateAccountData('passwordActual', $any($event.target).value)" /></label>
-          <label>Nueva contraseña <span class="field-help">(déjalo vacío para mantener la actual)</span><input type="password" minlength="8" autocomplete="new-password" [value]="accountData().password" (input)="updateAccountData('password', $any($event.target).value)" /></label>
-          <div class="account-form-actions">
-            <button class="primary-button" type="submit">Guardar cambios</button>
-            <button class="secondary-button" type="button" (click)="goHome()">Volver a la página principal</button>
-          </div>
-        </form>
-        @if (accountError()) { <p class="feedback error-feedback">{{ accountError() }}</p> }
-        @if (accountMessage()) { <p class="feedback success-feedback">{{ accountMessage() }}</p> }
-      </section>
-    </main>
-  </div>
-} @case ('pedidos') {
-  <div class="page-shell cart-page">
-    <button class="back-button" type="button" (click)="goHome()">← Volver al inicio</button>
-    <ng-container *ngTemplateOutlet="simpleHeader" />
-    <main class="cart-content">
-      <section class="cart-heading">
-        <p class="eyebrow">Área de cliente</p>
-        <h1>Mis pedidos</h1>
-        <p>Consulta tus reservas y el estado de cada pedido.</p>
-      </section>
-      @if (cartError()) {
-        <p class="feedback error-feedback">{{ cartError() }}</p>
-      } @else if (cartLoading()) {
-        <p class="empty-state">Cargando tus pedidos...</p>
-      } @else if (customerOrders().length === 0) {
-        <section class="cart-empty">
-          <h2>Aún no tienes pedidos</h2>
-          <p>Cuando hagas una reserva o un pedido, aparecerá aquí con su estado.</p>
-          <button class="primary-button" type="button" (click)="openBooks()">Buscar libros</button>
+      </header>
+      <main class="admin-content">
+        <section class="admin-heading">
+          <p class="eyebrow">Panel privado</p>
+          <h1>Panel de administración</h1>
+          <p>Gestiona los pedidos y los libros del catálogo.</p>
         </section>
-      } @else {
-        <section class="customer-orders" aria-label="Mis pedidos">
-          @for (pedido of customerOrders(); track pedido.idPedido) {
-            <article class="customer-order" [class.cancelled-order]="pedido.estado.toUpperCase() === 'CANCELADO'">
-              <div>
-                <p class="order-type">{{ pedido.tipoPedido }}</p>
-                <h2>Pedido #{{ pedido.idPedido }}</h2>
-                @if (pedido.tipoPedido === 'LIBRO') {
-                  <p>{{ orderDetails(pedido).titulo || 'Libro solicitado' }}</p>
-                } @else {
-                  <p>{{ orderDetails(pedido).notas || 'Solicitud realizada en tienda' }}</p>
-                }
-                <time>{{ pedido.fecha | date:'dd/MM/yyyy HH:mm' }}</time>
-              </div>
-              <div class="customer-order-summary">
-                <strong>{{ pedido.montoTotal | number:'1.2-2' }} €</strong>
-                <span class="customer-order-status">{{ customerOrderStatus(pedido) }}</span>
-                @if (!['CANCELADO', 'LISTO', 'ENTREGADO'].includes(pedido.estado.toUpperCase())) {
-                  <button class="cancel-order-button" type="button" (click)="cancelOrder(pedido)">Cancelar pedido</button>
-                }
-              </div>
-            </article>
-          }
-        </section>
-        <p class="cart-total"><span>Total de tus pedidos por recoger</span> <strong>{{ cartTotal() | number:'1.2-2' }} €</strong></p>
-      }
-    </main>
-  </div>
-} @case ('fotos') {
-  <div class="page-shell copies-page">
-    <button class="back-button" type="button" (click)="goHome()">← Volver al inicio</button>
-    <ng-container *ngTemplateOutlet="simpleHeader" />
-    <main class="copies-content">
-      <section class="copies-heading">
-        <p class="eyebrow">Impresión fotográfica</p>
-        <h1>Imprime tus fotografías</h1>
-        <p>Sube tus fotos y elige el tipo de impresión y el formato. Las prepararemos para recogerlas en tienda.</p>
-      </section>
-
-      <section class="copy-panel" aria-label="Configuración de impresión de fotografías">
-        <label class="upload-zone" (dragover)="$event.preventDefault()" (drop)="handlePhotoDrop($event)">
-          <input type="file" [accept]="acceptedPhotoFormats" multiple (change)="handlePhotoFileInput($event)" />
-          <span class="upload-icon" aria-hidden="true">↑</span>
-          <strong>Arrastra tus fotografías aquí</strong>
-          <span>o <u>búscalas en tu dispositivo</u></span>
-          <small>Formatos permitidos: JPG, JPEG, PNG y WEBP. Máximo 30 MB por archivo</small>
-        </label>
-
-        @if (photoFormatError()) {
-          <p class="copy-error">{{ photoFormatError() }}</p>
-        }
-
-        @if (photoFiles().length > 0) {
-          <div class="selected-files">
-            <h2>Fotografías seleccionadas</h2>
-            @for (file of photoFiles(); track file.name + file.size + $index) {
-              <div class="selected-file">
-                <span class="file-icon">▧</span>
-                <span class="file-name">{{ file.name }}<small>{{ (file.size / 1024 / 1024).toFixed(2) }} MB</small></span>
-                <button type="button" [disabled]="uploading()" (click)="removePhotoFile($index)" [attr.aria-label]="'Quitar ' + file.name">×</button>
-              </div>
-            }
-            @if (photoFiles().length > 1) { <p class="copy-note">Se creará un pedido por cada archivo, con las mismas opciones.</p> }
-          </div>
-        }
-
-        <div class="copy-options photo-options">
-          <fieldset>
-            <legend>Tipo de impresión</legend>
-            @for (type of photoTypes; track type.value) {
-              <label><input type="radio" name="photo-type" [value]="type.value" [checked]="photoType() === type.value" (change)="selectPhotoType(type.value)" /> {{ type.label }}</label>
-            }
-          </fieldset>
-          <fieldset>
-            <legend>Formato</legend>
-            @if (photoType() === 'calendario-mensual') {
-              <span class="photo-fixed-format">Formato único: 15 × 20 cm</span>
-            } @else {
-              @for (option of photoOptions(); track option.value) {
-                <label><input type="radio" name="photo-size" [value]="option.value" [checked]="photoSize() === option.value" (change)="photoSize.set(option.value)" /> {{ option.label }}</label>
-              }
-            }
-          </fieldset>
-        </div>
-
-        <label class="photo-quantity">Número de copias
-          <input type="number" min="1" step="1" [value]="photoQuantity()" (input)="photoQuantity.set(+$any($event.target).value)" />
-        </label>
-        <button class="copy-submit" type="button" [disabled]="photoFiles().length === 0 || uploading()" (click)="submitPhotoRequest()">{{ uploading() ? 'Enviando…' : 'Enviar solicitud de impresión' }}</button>
-        @if (photoSubmitMessage()) { <p class="copy-note copy-success">{{ photoSubmitMessage() }}</p> }
-        @if (photoSubmitError()) { <p class="copy-error">{{ photoSubmitError() }}</p> }
-        <p class="copy-note">La administración podrá descargar las fotografías para imprimirlas.</p>
-      </section>
-    </main>
-    <ng-container *ngTemplateOutlet="siteFooter" />
-  </div>
-} @case ('fotocopias') {
-  <div class="page-shell copies-page">
-    <button class="back-button" type="button" (click)="goHome()">← Volver al inicio</button>
-    <ng-container *ngTemplateOutlet="simpleHeader" />
-    <main class="copies-content">
-      <section class="copies-heading">
-        <p class="eyebrow">Fotocopias e impresión</p>
-        <h1>Solicita tus fotocopias</h1>
-        <p>Sube tus documentos, elige cómo quieres imprimirlos y los prepararemos en tienda.</p>
-      </section>
-
-      <section class="copy-panel" aria-label="Configuración de fotocopias">
-        <label class="upload-zone" (dragover)="$event.preventDefault()" (drop)="handleCopyDrop($event)">
-          <input type="file" [accept]="acceptedCopyFormats" multiple (change)="handleCopyFileInput($event)" />
-          <span class="upload-icon" aria-hidden="true">↑</span>
-          <strong>Arrastra tus archivos aquí</strong>
-          <span>o <u>búscalos en tu dispositivo</u></span>
-          <small>Formatos permitidos: PDF, Word, Writer, JPG y PNG. Máximo 30 MB por archivo</small>
-        </label>
-
-        @if (copyFormatError()) {
-          <p class="copy-error">{{ copyFormatError() }}</p>
-        }
-
-        @if (copyFiles().length > 0) {
-          <div class="selected-files">
-            <h2>Archivos seleccionados</h2>
-            @for (file of copyFiles(); track file.name + file.size + $index) {
-              <div class="selected-file">
-                <span class="file-icon">▤</span>
-                <span class="file-name">{{ file.name }}<small>{{ (file.size / 1024 / 1024).toFixed(2) }} MB</small></span>
-                <button type="button" [disabled]="uploading()" (click)="removeCopyFile($index)" [attr.aria-label]="'Quitar ' + file.name">×</button>
-              </div>
-            }
-            @if (copyFiles().length > 1) { <p class="copy-note">Se creará un pedido por cada archivo, con las mismas opciones y páginas.</p> }
-          </div>
-        }
-
-        <label style="display: grid; gap: 6px; margin-top: 22px; color: #315d50; font-size: 16px; font-weight: 700;">
-          <span style="display: inline-flex; align-items: center; gap: 7px;">
-            <span>Páginas a imprimir <small>(opcional)</small></span>
-            <span tabindex="0" role="img" aria-label="Información sobre las páginas a imprimir" title="Escribe una página concreta o varias separadas por comas. También puedes indicar rangos, por ejemplo: 1,3-5,8. Déjalo vacío para imprimir todas." style="display: inline-grid; width: 18px; height: 18px; place-items: center; border: 1px solid #78a99a; border-radius: 50%; color: #28715d; font-size: 16px; font-weight: 800; cursor: help;">
-              i
-            </span>
-          </span>
-          <input type="text" placeholder="Ej.: 1,3-5,8" style="width: 100%; box-sizing: border-box; padding: 10px 11px; border: 1px solid #badbce; border-radius: 7px; color: #173d35; background: #fff; font: inherit;" [value]="copySelectedPages()" (input)="copySelectedPages.set($any($event.target).value)" />
-          <small style="color: #4f6b63; font-size: 16px; font-weight: 400;">Déjalo vacío para imprimir todas las páginas.</small>
-        </label>
-
-        <div class="copy-options">
-          <fieldset>
-            <legend>Tamaño del papel</legend>
-            <label><input type="radio" name="copy-size" value="A4" [checked]="copySize() === 'A4'" (change)="copySize.set('A4')" /> A4</label>
-            <label><input type="radio" name="copy-size" value="A3" [checked]="copySize() === 'A3'" (change)="copySize.set('A3')" /> A3</label>
-          </fieldset>
-          <fieldset>
-            <legend>Tipo de papel</legend>
-            <label><input type="radio" name="copy-paper" value="80g" [checked]="copyPaper() === '80g'" (change)="copyPaper.set('80g')" /> Papel 80 g</label>
-            <label><input type="radio" name="copy-paper" value="185g" [checked]="copyPaper() === '185g'" (change)="copyPaper.set('185g')" /> Papel 185 g</label>
-            <label><input type="radio" name="copy-paper" value="200g" [checked]="copyPaper() === '200g'" (change)="copyPaper.set('200g')" /> Papel 200 g</label>
-          </fieldset>
-          <fieldset>
-            <legend>Color de impresión</legend>
-            <label><input type="radio" name="copy-colour" value="color" [checked]="copyColour() === 'color'" (change)="copyColour.set('color')" /> A color</label>
-            <label><input type="radio" name="copy-colour" value="bw" [checked]="copyColour() === 'bw'" (change)="copyColour.set('bw')" /> Blanco y negro</label>
-          </fieldset>
-          <fieldset>
-            <legend>Caras</legend>
-            <label><input type="radio" name="copy-sides" value="1" [checked]="copySides() === '1'" (change)="copySides.set('1')" /> 1 cara</label>
-            <label><input type="radio" name="copy-sides" value="2" [checked]="copySides() === '2'" (change)="copySides.set('2')" /> 2 caras</label>
-          </fieldset>
-          <fieldset>
-            <legend>Orientación</legend>
-            <label><input type="radio" name="copy-orientation" value="vertical" [checked]="copyOrientation() === 'vertical'" (change)="copyOrientation.set('vertical')" /> Vertical</label>
-            <label><input type="radio" name="copy-orientation" value="horizontal" [checked]="copyOrientation() === 'horizontal'" (change)="copyOrientation.set('horizontal')" /> Horizontal</label>
-          </fieldset>
-          <fieldset>
-            <legend>Tipo de documento</legend>
-            <label><input type="radio" name="copy-document-type" value="documento" [checked]="copyDocumentType() === 'documento'" (change)="copyDocumentType.set('documento')" /> Documento</label>
-            <label><input type="radio" name="copy-document-type" value="diapositivas" [checked]="copyDocumentType() === 'diapositivas'" (change)="copyDocumentType.set('diapositivas')" /> Diapositivas</label>
-          </fieldset>
-          @if (copyDocumentType() === 'diapositivas') {
-            <fieldset style="grid-column: 1 / -1;">
-              <legend>Diapositivas por página</legend>
-              <label><input type="radio" name="slides-per-page" value="1" [checked]="slidesPerPage() === '1'" (change)="slidesPerPage.set('1')" /> 1 por página</label>
-              <label><input type="radio" name="slides-per-page" value="2" [checked]="slidesPerPage() === '2'" (change)="slidesPerPage.set('2')" /> 2 por página</label>
-              <label><input type="radio" name="slides-per-page" value="4" [checked]="slidesPerPage() === '4'" (change)="slidesPerPage.set('4')" /> 4 por página</label>
-            </fieldset>
-          }
-          <fieldset>
-            <legend>Encuadernación (opcional)</legend>
-            <label>
-              Tipo de encuadernación
-              <select name="copy-binding" [value]="copyBinding()" (change)="copyBinding.set($any($event.target).value)">
-                <option value="ninguno">Sin encuadernar</option>
-                <option value="6">6 páginas - 1,60 €</option>
-                <option value="8">8 páginas - 1,80 €</option>
-                <option value="10">10 páginas - 2,00 €</option>
-                <option value="12">12 páginas - 2,50 €</option>
-                <option value="14">14 páginas - 3,00 €</option>
-                <option value="16">16 páginas - 3,20 €</option>
-                <option value="18">18 páginas - 3,30 €</option>
-                <option value="20">20 páginas - 3,50 €</option>
-                <option value="22">22 páginas - 3,80 €</option>
-                <option value="24">24 páginas - 4,00 €</option>
-                <option value="26">26 páginas - 4,20 €</option>
-                <option value="28">28 páginas - 4,40 €</option>
-                <option value="30">30 páginas - 4,60 €</option>
-                <option value="32">32 páginas - 4,80 €</option>
-                <option value="34">34 páginas - 5,00 €</option>
-                <option value="36">36 páginas - 5,20 €</option>
-                <option value="38">38 páginas - 5,40 €</option>
-                <option value="40">40 páginas - 5,60 €</option>
-                <option value="46">46 páginas - 5,80 €</option>
-                <option value="50">50 páginas - 6,00 €</option>
-              </select>
-            </label>
-          </fieldset>
-        </div>
-        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 24px; margin-top: 20px;">
-          <label class="photo-quantity" style="width: auto; margin: 0; justify-content: center; gap: 14px;">
-            <span>Cantidad de copias</span>
-            <input type="number" min="1" step="1" style="width: 64px; padding: 8px 7px; text-align: center;" [value]="copyQuantity()" (input)="copyQuantity.set(+$any($event.target).value)" />
-          </label>
-          <label style="display: inline-flex; align-items: center; gap: 7px; color: #315d50; font-size: 16px; font-weight: 700;">
-            <input type="checkbox" [checked]="copyLaminated()" (change)="copyLaminated.set($any($event.target).checked)" />
-            Añadir plastificado
-          </label>
-        </div>
-
-        <label class="copy-notes">Notas
-          <textarea rows="4" maxlength="500" placeholder="Indica cualquier detalle sobre tus fotocopias..." [value]="copyNotes()" (input)="copyNotes.set($any($event.target).value)"></textarea>
-        </label>
-        <button class="copy-submit" type="button" [disabled]="copyFiles().length === 0 || uploading()" (click)="submitCopyRequest()">{{ uploading() ? 'Enviando…' : 'Enviar solicitud' }}</button>
-        @if (copySubmitMessage()) { <p class="copy-note copy-success" style="font-size: 19px; font-weight: 700;">{{ copySubmitMessage() }}</p> }
-        @if (copySubmitError()) { <p class="copy-error">{{ copySubmitError() }}</p> }
-      </section>
-    </main>
-    <ng-container *ngTemplateOutlet="siteFooter" />
-  </div>
-} @case ('libros') {
-  <div class="page-shell books-page">
-    <button class="back-button" type="button" (click)="goHome()">← Volver al inicio</button>
-    <ng-container *ngTemplateOutlet="fullHeader; context: { $implicit: false }" />
-
-    <main class="books-content">
-      <section class="books-heading">
-        <p class="eyebrow">Encargos de libros</p>
-        <h1>Encuentra tu próximo libro</h1>
-        <p>Busca por título o ISBN y pídenos que lo preparemos en tienda.</p>
-        <form class="books-search" (submit)="$event.preventDefault(); searchBooks()">
-          <label class="sr-only" for="book-search">Buscar libros</label>
-          <input id="book-search" type="search" [value]="searchTerm()" (input)="searchTerm.set($any($event.target).value)" placeholder="Título o ISBN" />
-          <button type="submit">Buscar</button>
-        </form>
-      </section>
-
-      <div class="books-layout">
-        <aside class="books-filters" aria-label="Filtros">
-          <h2>Filtrar libros</h2>
-          <fieldset>
-            <legend>Idioma</legend>
-            <label class="filter-option"><input type="radio" name="idioma" [checked]="catalogLanguage() === ''" (change)="setCatalogFilter(catalogLanguage, '')" /> Todos</label>
-            @for (language of languages; track language[0]) {
-              <label class="filter-option"><input type="radio" name="idioma" [checked]="catalogLanguage() === language[0]" (change)="setCatalogFilter(catalogLanguage, language[0])" /> {{ language[1] }}</label>
-            }
-          </fieldset>
-          <fieldset>
-            <legend>Precio</legend>
-            @for (price of priceOptions; track price[0]) {
-              <label class="filter-option"><input type="radio" name="precio" [checked]="catalogPrice() === price[0]" (change)="setCatalogFilter(catalogPrice, price[0])" /> {{ price[1] }}</label>
-            }
-          </fieldset>
-          <label class="filter-order">Ordenar por
-            <select (change)="setCatalogFilter(catalogOrder, $any($event.target).value)">
-              <option value="titulo" [selected]="catalogOrder() === 'titulo'">Título (A-Z)</option>
-              <option value="precio-asc" [selected]="catalogOrder() === 'precio-asc'">Más baratos primero</option>
-              <option value="precio-desc" [selected]="catalogOrder() === 'precio-desc'">Más caros primero</option>
-            </select>
-          </label>
-          <button class="secondary-button" type="button" (click)="clearCatalogFilters()">Quitar filtros</button>
-        </aside>
-
-        <div class="books-results">
-        @if (error()) {
-          <p class="feedback error-feedback">{{ error() }}</p>
-        } @else if (requestMessage()) {
-          <p class="feedback success-feedback">{{ requestMessage() }}</p>
-        }
-
-
-        <div id="catalogo" class="catalog-anchor"></div>
-        @if (catalog(); as result) {
-          <p class="catalog-count" aria-live="polite">
-            @if (result.total === 0) {
-              No hemos encontrado libros con esa búsqueda. Prueba con otras palabras o quita los filtros.
-            } @else if (result.hayMas) {
-              Hay más de {{ result.total | number }} libros. Escribe un título para encontrar el tuyo más rápido.
-            } @else {
-              {{ result.total | number }} {{ result.total === 1 ? 'libro encontrado' : 'libros encontrados' }}
-            }
+        <nav class="admin-tabs" aria-label="Secciones de administración">
+          <button
+            type="button"
+            [class.active]="adminTab() === 'pending'"
+            (click)="adminTab.set('pending')"
+          >
+            Pedidos pendientes
+          </button>
+          <button
+            type="button"
+            [class.active]="adminTab() === 'completed'"
+            (click)="adminTab.set('completed')"
+          >
+            Pedidos acabados
+          </button>
+          <button
+            type="button"
+            [class.active]="adminTab() === 'books'"
+            (click)="adminTab.set('books')"
+          >
+            Libros
+          </button>
+          <button
+            type="button"
+            [class.active]="adminTab() === 'users'"
+            (click)="adminTab.set('users')"
+          >
+            Usuarios registrados
+          </button>
+          <button
+            type="button"
+            [class.active]="adminTab() === 'blocked'"
+            (click)="adminTab.set('blocked')"
+          >
+            Usuarios bloqueados
+          </button>
+        </nav>
+        @if (newOrders() > 0) {
+          <p class="feedback success-feedback" role="status">
+            {{
+              newOrders() === 1
+                ? 'Ha entrado 1 pedido nuevo.'
+                : 'Han entrado ' + newOrders() + ' pedidos nuevos.'
+            }}
+            <button
+              class="text-button"
+              type="button"
+              (click)="adminTab.set('pending'); newOrders.set(0)"
+            >
+              Ver
+            </button>
           </p>
         }
+        @if (adminTab() === 'users' || adminTab() === 'blocked') {
+          <section class="admin-card admin-users-card">
+            <h2>{{ adminTab() === 'blocked' ? 'Usuarios bloqueados' : 'Usuarios registrados' }}</h2>
+            @if (adminError()) {
+              <p class="feedback error-feedback">{{ adminError() }}</p>
+            }
+            @if (
+              (adminTab() === 'blocked' ? blockedUsers().length : usuarios().length) === 0 &&
+              !adminError()
+            ) {
+              <p class="empty-state">
+                {{
+                  adminTab() === 'blocked'
+                    ? 'No hay usuarios bloqueados.'
+                    : 'No hay usuarios registrados.'
+                }}
+              </p>
+            }
+            <div class="users-list">
+              @for (
+                usuario of adminTab() === 'blocked' ? blockedUsers() : usuarios();
+                track usuario.idUsuario
+              ) {
+                <article class="user-row">
+                  <div>
+                    <strong>{{ usuario.nombre }}</strong>
+                    <span>{{ usuario.email }}</span>
+                    <small>{{ usuario.rol }}</small>
+                  </div>
+                  <button
+                    class="user-block-button"
+                    type="button"
+                    (click)="toggleUserBlock(usuario)"
+                  >
+                    {{ usuario.bloqueado ? 'Desbloquear' : 'Bloquear' }}
+                  </button>
+                </article>
+              }
+            </div>
+          </section>
+        } @else if (adminTab() === 'books') {
+          <section class="admin-card admin-book-card">
+            <h2>{{ editingBook() ? 'Editar libro' : 'Añadir libro' }}</h2>
+            <form class="admin-form" (submit)="$event.preventDefault(); saveBook()">
+              <label
+                >Título<input
+                  required
+                  [value]="newBook().nombre"
+                  (input)="updateNewBook('nombre', $any($event.target).value)"
+              /></label>
+              <label
+                >Autor<input
+                  [value]="newBook().autor"
+                  (input)="updateNewBook('autor', $any($event.target).value)"
+              /></label>
+              <label
+                >ISBN<input
+                  [value]="newBook().isbn"
+                  (input)="updateNewBook('isbn', $any($event.target).value)"
+              /></label>
+              <label
+                >Descripción<textarea
+                  [value]="newBook().descripcion"
+                  (input)="updateNewBook('descripcion', $any($event.target).value)"
+                ></textarea>
+              </label>
+              <label
+                >Precio (€)<input
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  [value]="newBook().precio"
+                  (input)="updateNewBook('precio', $any($event.target).value)"
+              /></label>
+              <button class="primary-button" type="submit" [disabled]="savingBook()">
+                {{ editingBook() ? 'Guardar cambios' : 'Añadir libro' }}
+              </button>
+              @if (editingBook()) {
+                <button class="secondary-button" type="button" (click)="cancelBookEdit()">
+                  Cancelar
+                </button>
+              }
+            </form>
+            @if (adminMessage()) {
+              <p class="feedback success-feedback">{{ adminMessage() }}</p>
+            }
+            @if (adminError()) {
+              <p class="feedback error-feedback">{{ adminError() }}</p>
+            }
+          </section>
+          <section class="admin-card admin-users-card">
+            <h2>Libros del catálogo</h2>
+            <div class="users-list">
+              @for (book of adminBooks(); track book.idProducto) {
+                <article class="user-row">
+                  <div>
+                    <strong>{{ book.nombre }}</strong>
+                    <span
+                      >{{ book.autor || 'Autor no indicado' }} ·
+                      {{ book.precio | number: '1.2-2' }} €</span
+                    >
+                  </div>
+                  <span class="book-actions">
+                    <button class="secondary-button" type="button" (click)="editBook(book)">
+                      Editar
+                    </button>
+                    <button class="user-block-button" type="button" (click)="deleteBook(book)">
+                      Borrar
+                    </button>
+                  </span>
+                </article>
+              } @empty {
+                <p class="empty-state">No hay libros en el catálogo.</p>
+              }
+            </div>
+          </section>
+        } @else {
+          <section class="admin-card admin-orders-card">
+            <h2>{{ adminTab() === 'pending' ? 'Pedidos pendientes' : 'Pedidos acabados' }}</h2>
+            @if (adminError()) {
+              <p class="feedback error-feedback">{{ adminError() }}</p>
+            }
+            <label class="order-search">
+              <span class="sr-only">Buscar pedidos por persona</span>
+              <input
+                type="search"
+                placeholder="Buscar por nombre de cliente..."
+                [value]="orderSearch()"
+                (input)="orderSearch.set($any($event.target).value)"
+              />
+            </label>
+            @if (visibleOrders().length === 0 && !adminError()) {
+              <p class="empty-state">No hay pedidos en esta sección.</p>
+            }
+            <div class="orders-list">
+              @for (pedido of visibleOrders(); track pedido.idPedido) {
+                <article
+                  class="order-row"
+                  [class.cancelled-order]="pedido.estado.toUpperCase() === 'CANCELADO'"
+                >
+                  <div>
+                    <strong>Pedido #{{ pedido.idPedido }}</strong>
+                    <span>{{ pedido.tipoPedido }}</span>
+                    <span
+                      >Realizado por: <strong>{{ customerName(pedido) }}</strong></span
+                    >
+                    @if (pedido.tipoPedido === 'LIBRO') {
+                      <span class="order-detail"
+                        ><strong>Libro:</strong>
+                        {{ orderDetails(pedido).titulo || 'Sin título' }}</span
+                      >
+                      <span class="order-detail"
+                        ><strong>Autor:</strong>
+                        {{ orderDetails(pedido).autor || 'No indicado' }}</span
+                      >
+                      @if (orderDetails(pedido).isbn) {
+                        <span class="order-detail"
+                          ><strong>ISBN:</strong> {{ orderDetails(pedido).isbn }}</span
+                        >
+                      }
+                    } @else if (pedido.tipoPedido === 'FOTOCOPIAS') {
+                      <span class="order-detail"
+                        ><strong>Formato:</strong>
+                        {{ orderDetails(pedido).tipoFotocopia || 'No indicado' }}</span
+                      >
+                      <span class="order-detail"
+                        ><strong>Papel:</strong> {{ orderDetails(pedido).tamanoPapel || 'A4' }} ·
+                        {{ orderDetails(pedido).gramaje || '80g' }} ·
+                        {{ orderDetails(pedido).caras === '2' ? '2 caras' : '1 cara' }}</span
+                      >
+                      <span class="order-detail"
+                        ><strong>Páginas:</strong>
+                        {{ orderDetails(pedido).paginasSeleccionadas || 'Todas' }}</span
+                      >
+                      <span class="order-detail"
+                        ><strong>Copias:</strong> {{ orderDetails(pedido).numeroCopias || 1 }} ·
+                        <strong>Páginas:</strong>
+                        {{ orderDetails(pedido).numeroPaginas || 1 }}</span
+                      >
+                      @if (orderDetails(pedido).plastificado) {
+                        <span class="order-detail"><strong>Plastificado:</strong> Sí</span>
+                      }
+                      <span class="order-detail"
+                        ><strong>Archivo:</strong>
+                        {{ orderDetails(pedido).nombreArchivo || 'No adjuntado' }}</span
+                      >
+                      @if (pedido.archivoDisponible) {
+                        <button
+                          class="file-download-button"
+                          type="button"
+                          (click)="downloadOrderFile(pedido)"
+                        >
+                          ⬇ Descargar archivo
+                        </button>
+                      }
+                      @if (orderDetails(pedido).observaciones) {
+                        <span class="order-detail"
+                          ><strong>Observaciones:</strong>
+                          {{ orderDetails(pedido).observaciones }}</span
+                        >
+                      }
+                    } @else if (pedido.tipoPedido === 'FOTOGRAFIAS') {
+                      <span class="order-detail"
+                        ><strong>Tipo:</strong>
+                        {{ photoTypeLabel(orderDetails(pedido).tipoImpresion) }} ·
+                        <strong>Formato:</strong>
+                        {{
+                          photoSizeLabel(
+                            orderDetails(pedido).tipoImpresion,
+                            orderDetails(pedido).tamano
+                          )
+                        }}</span
+                      >
+                      <span class="order-detail"
+                        ><strong>Copias:</strong> {{ orderDetails(pedido).numeroCopias || 1 }}</span
+                      >
+                      <span class="order-detail"
+                        ><strong>Archivo:</strong>
+                        {{ orderDetails(pedido).nombreArchivo || 'No adjuntado' }}</span
+                      >
+                      @if (pedido.archivoDisponible) {
+                        <button
+                          class="file-download-button"
+                          type="button"
+                          (click)="downloadOrderFile(pedido)"
+                        >
+                          ⬇ Descargar fotografía
+                        </button>
+                      }
+                      @if (orderDetails(pedido).observaciones) {
+                        <span class="order-detail"
+                          ><strong>Observaciones:</strong>
+                          {{ orderDetails(pedido).observaciones }}</span
+                        >
+                      }
+                    }
+                    @if (orderDetails(pedido).notas) {
+                      <span class="order-detail order-notes"
+                        ><strong>Notas del pedido:</strong> {{ orderDetails(pedido).notas }}</span
+                      >
+                    }
+                  </div>
+                  <div>
+                    <strong>{{ pedido.montoTotal | number: '1.2-2' }} €</strong
+                    ><span class="order-status">{{ orderStatus(pedido) }}</span>
+                  </div>
+                  <div class="order-actions">
+                    <time>{{ pedido.fecha | date: 'dd/MM/yyyy HH:mm' }}</time>
+                    @if (adminTab() === 'pending' && pedido.estado.toUpperCase() !== 'CANCELADO') {
+                      <button
+                        class="finish-order-button"
+                        type="button"
+                        (click)="markOrder(pedido, 'LISTO')"
+                      >
+                        Terminados
+                      </button>
+                    } @else if (
+                      adminTab() === 'completed' && pedido.estado.toUpperCase() !== 'ENTREGADO'
+                    ) {
+                      <button
+                        class="finish-order-button"
+                        type="button"
+                        (click)="markOrder(pedido, 'ENTREGADO')"
+                      >
+                        Entregado
+                      </button>
+                    } @else if (pedido.estado.toUpperCase() === 'CANCELADO') {
+                      <button
+                        class="remove-order-button"
+                        type="button"
+                        (click)="removeCancelledOrder(pedido)"
+                      >
+                        Quitar
+                      </button>
+                    }
+                  </div>
+                </article>
+              }
+            </div>
+          </section>
+        }
+      </main>
+    </div>
+  }
+  @case ('login') {
+    <div class="page-shell login-page">
+      <main class="login-card">
+        <span class="brand-mark" aria-hidden="true"><span class="brand-fold"></span></span>
+        @if (isRegistering() && pendingVerificationEmail()) {
+          <div class="verify">
+            <span class="verify-icon" aria-hidden="true">✉</span>
+            <h1>Revisa tu correo</h1>
+            <p>Te hemos enviado un código de 6 cifras a</p>
+            <p class="verify-email">{{ pendingVerificationEmail() }}</p>
 
-        @if (loading() && !catalog()) {
-          <p class="empty-state">Buscando libros...</p>
-        } @else if (catalog(); as result) {
-          <section class="book-grid catalog-grid" [class.is-loading]="loading()" aria-label="Resultados de libros">
-            @for (book of result.libros; track book.isbn) {
-              @let covers = catalogCovers(book);
-              <article class="book-card">
-                <div class="book-cover">
-                  <img [src]="covers[0]" [alt]="'Portada de ' + book.titulo" loading="lazy" (load)="nextCover($event, covers)" (error)="nextCover($event, covers)" />
-                  <div class="generic-cover" [attr.data-tone]="coverTone(book.isbn)" aria-hidden="true">
-                    <span class="generic-ornament">✦</span>
-                    <span class="generic-title">{{ book.titulo }}</span>
-                    <span class="generic-brand">Papelería Sambori</span>
-                  </div>
-                </div>
-                <div class="book-info">
-                  <p class="book-category">{{ languageName(book.idioma) }}</p>
-                  <h3>{{ book.titulo }}</h3>
-                  @if (book.autor) {
-                    <p class="book-author">{{ book.autor }}</p>
+            <form class="verify-form" (submit)="$event.preventDefault(); verifyEmail()">
+              <label for="verify-code">Escribe aquí el código</label>
+              <input
+                id="verify-code"
+                required
+                inputmode="numeric"
+                pattern="[0-9]*"
+                maxlength="6"
+                autocomplete="one-time-code"
+                placeholder="000000"
+                [value]="emailVerificationCode()"
+                (input)="emailVerificationCode.set($any($event.target).value)"
+              />
+              <button class="primary-button" type="submit">Verificar correo</button>
+            </form>
+            @if (registerError()) {
+              <p class="feedback error-feedback">{{ registerError() }}</p>
+            }
+            @if (registerMessage()) {
+              <p class="feedback success-feedback">{{ registerMessage() }}</p>
+            }
+
+            <div class="verify-help">
+              <p>
+                <strong>¿No te ha llegado?</strong> Mira en la carpeta de correo no deseado (spam).
+                El código vale 10 minutos.
+              </p>
+              <button class="secondary-button" type="button" (click)="resendCode()">
+                Enviar otro código
+              </button>
+              <button class="text-button" type="button" (click)="cancelVerification()">
+                Usar otro correo
+              </button>
+            </div>
+          </div>
+        } @else if (isRegistering()) {
+          <h1>Crear cuenta</h1>
+          <p>Regístrate como cliente para encargar libros y hacer pedidos.</p>
+          <form class="admin-form" (submit)="$event.preventDefault(); register()">
+            <label
+              >Nombre<input
+                required
+                autocomplete="name"
+                [value]="registerData().nombre"
+                (input)="updateRegisterData('nombre', $any($event.target).value)"
+            /></label>
+            <label
+              >Correo electrónico<input
+                required
+                type="email"
+                autocomplete="email"
+                [value]="registerData().email"
+                (input)="updateRegisterData('email', $any($event.target).value)"
+            /></label>
+            <label
+              >Contraseña <span class="field-help">(8 caracteres o más)</span
+              ><input
+                required
+                type="password"
+                minlength="8"
+                autocomplete="new-password"
+                [value]="registerData().password"
+                (input)="updateRegisterData('password', $any($event.target).value)"
+            /></label>
+            <button class="primary-button login-submit" type="submit" [disabled]="registering()">
+              {{ registering() ? 'Creando la cuenta…' : 'Registrarme' }}
+            </button>
+          </form>
+          @if (registerError()) {
+            <p class="feedback error-feedback">{{ registerError() }}</p>
+          }
+          <button class="text-button" type="button" (click)="openLogin()">
+            Ya tengo una cuenta
+          </button>
+        } @else {
+          <h1>Iniciar sesión</h1>
+          <form class="admin-form" (submit)="$event.preventDefault(); login()">
+            <label
+              >Usuario o correo<input
+                required
+                autocomplete="username"
+                [value]="loginIdentifier()"
+                (input)="loginIdentifier.set($any($event.target).value)"
+            /></label>
+            <label
+              >Contraseña<input
+                required
+                type="password"
+                autocomplete="current-password"
+                [value]="loginPassword()"
+                (input)="loginPassword.set($any($event.target).value)"
+            /></label>
+            <button class="primary-button login-submit" type="submit">Entrar</button>
+          </form>
+          @if (loginError()) {
+            <p class="feedback error-feedback">{{ loginError() }}</p>
+          }
+          @if (registerMessage()) {
+            <p class="feedback login-feedback success-feedback">{{ registerMessage() }}</p>
+          }
+          <button class="text-button" type="button" (click)="openRegister()">
+            ¿Aún no tienes cuenta? Regístrate
+          </button>
+        }
+        <button class="back-button" type="button" (click)="goHome()">← Volver al inicio</button>
+      </main>
+    </div>
+  }
+  @case ('cuenta') {
+    <div class="page-shell account-page">
+      <button class="back-button" type="button" (click)="goHome()">← Volver al inicio</button>
+      <ng-container *ngTemplateOutlet="simpleHeader" />
+      <main class="account-content">
+        <section class="account-heading">
+          <p class="eyebrow">Mi cuenta</p>
+          <h1>Datos personales</h1>
+          <p>Actualiza tu nombre, correo electrónico o contraseña.</p>
+        </section>
+        <section class="account-card">
+          <form class="admin-form" (submit)="$event.preventDefault(); saveAccount()">
+            <label
+              >Nombre de usuario<input
+                required
+                autocomplete="name"
+                [value]="accountData().nombre"
+                (input)="updateAccountData('nombre', $any($event.target).value)"
+            /></label>
+            <label
+              >Correo electrónico<input
+                required
+                inputmode="email"
+                autocomplete="email"
+                [value]="accountData().email"
+                (input)="updateAccountData('email', $any($event.target).value)"
+            /></label>
+            <label
+              >Contraseña actual <span class="field-help">(solo para cambiarla)</span
+              ><input
+                type="password"
+                autocomplete="current-password"
+                [required]="!!accountData().password"
+                [value]="accountData().passwordActual"
+                (input)="updateAccountData('passwordActual', $any($event.target).value)"
+            /></label>
+            <label
+              >Nueva contraseña
+              <span class="field-help">(déjalo vacío para mantener la actual)</span
+              ><input
+                type="password"
+                minlength="8"
+                autocomplete="new-password"
+                [value]="accountData().password"
+                (input)="updateAccountData('password', $any($event.target).value)"
+            /></label>
+            <div class="account-form-actions">
+              <button class="primary-button" type="submit">Guardar cambios</button>
+              <button class="secondary-button" type="button" (click)="goHome()">
+                Volver a la página principal
+              </button>
+            </div>
+          </form>
+          @if (accountError()) {
+            <p class="feedback error-feedback">{{ accountError() }}</p>
+          }
+          @if (accountMessage()) {
+            <p class="feedback success-feedback">{{ accountMessage() }}</p>
+          }
+        </section>
+      </main>
+    </div>
+  }
+  @case ('pedidos') {
+    <div class="page-shell cart-page">
+      <button class="back-button" type="button" (click)="goHome()">← Volver al inicio</button>
+      <ng-container *ngTemplateOutlet="simpleHeader" />
+      <main class="cart-content">
+        <section class="cart-heading">
+          <p class="eyebrow">Área de cliente</p>
+          <h1>Mis pedidos</h1>
+          <p>Consulta tus reservas y el estado de cada pedido.</p>
+        </section>
+        @if (cartError()) {
+          <p class="feedback error-feedback">{{ cartError() }}</p>
+        } @else if (cartLoading()) {
+          <p class="empty-state">Cargando tus pedidos...</p>
+        } @else if (customerOrders().length === 0) {
+          <section class="cart-empty">
+            <h2>Aún no tienes pedidos</h2>
+            <p>Cuando hagas una reserva o un pedido, aparecerá aquí con su estado.</p>
+            <button class="primary-button" type="button" (click)="openBooks()">
+              Buscar libros
+            </button>
+          </section>
+        } @else {
+          <section class="customer-orders" aria-label="Mis pedidos">
+            @for (pedido of customerOrders(); track pedido.idPedido) {
+              <article
+                class="customer-order"
+                [class.cancelled-order]="pedido.estado.toUpperCase() === 'CANCELADO'"
+              >
+                <div>
+                  <p class="order-type">{{ pedido.tipoPedido }}</p>
+                  <h2>Pedido #{{ pedido.idPedido }}</h2>
+                  @if (pedido.tipoPedido === 'LIBRO') {
+                    <p>{{ orderDetails(pedido).titulo || 'Libro solicitado' }}</p>
+                  } @else {
+                    <p>{{ orderDetails(pedido).notas || 'Solicitud realizada en tienda' }}</p>
                   }
-                  @if (bookDetails(book); as details) {
-                  <p class="book-details">{{ details }}</p>
-                }
-                <p class="book-isbn">ISBN {{ book.isbn }}</p>
-                  <div class="book-bottom">
-                    <strong>{{ book.precio | number:'1.2-2' }} €</strong>
-                    <button type="button" [disabled]="!!requestedBooks()[book.isbn]" (click)="requestCatalogBook(book)">{{ requestedBooks()[book.isbn] || 'Pedir en tienda' }}</button>
-                  </div>
+                  <time>{{ pedido.fecha | date: 'dd/MM/yyyy HH:mm' }}</time>
+                </div>
+                <div class="customer-order-summary">
+                  <strong>{{ pedido.montoTotal | number: '1.2-2' }} €</strong>
+                  <span class="customer-order-status">{{ customerOrderStatus(pedido) }}</span>
+                  @if (!['CANCELADO', 'LISTO', 'ENTREGADO'].includes(pedido.estado.toUpperCase())) {
+                    <button class="cancel-order-button" type="button" (click)="cancelOrder(pedido)">
+                      Cancelar pedido
+                    </button>
+                  }
                 </div>
               </article>
             }
           </section>
-
-          @if (catalogPages().length > 0) {
-            <nav class="pagination" aria-label="Páginas de resultados">
-              <button type="button" class="page-step" [disabled]="result.pagina === 1 || loading()" (click)="goToCatalogPage(result.pagina - 1)">← Anterior</button>
-              <div class="page-numbers">
-                @for (page of catalogPages(); track $index) {
-                  @if (page === null) {
-                    <span class="page-gap" aria-hidden="true">…</span>
-                  } @else {
-                    <button type="button" [class.current]="page === result.pagina" [attr.aria-current]="page === result.pagina ? 'page' : null" [attr.aria-label]="'Página ' + page" [disabled]="loading()" (click)="goToCatalogPage(page)">{{ page }}</button>
-                  }
-                }
-              </div>
-              <button type="button" class="page-step" [disabled]="result.pagina === result.totalPaginas || loading()" (click)="goToCatalogPage(result.pagina + 1)">Siguiente →</button>
-            </nav>
-            <p class="page-info">Página {{ result.pagina }}</p>
-          }
+          <p class="cart-total">
+            <span>Total de tus pedidos por recoger</span>
+            <strong>{{ cartTotal() | number: '1.2-2' }} €</strong>
+          </p>
         }
+      </main>
+    </div>
+  }
+  @case ('fotos') {
+    <div class="page-shell copies-page">
+      <button class="back-button" type="button" (click)="goHome()">← Volver al inicio</button>
+      <ng-container *ngTemplateOutlet="simpleHeader" />
+      <main class="copies-content">
+        <section class="copies-heading">
+          <p class="eyebrow">Impresión fotográfica</p>
+          <h1>Imprime tus fotografías</h1>
+          <p>
+            Sube tus fotos y elige el tipo de impresión y el formato. Las prepararemos para
+            recogerlas en tienda.
+          </p>
+        </section>
+
+        <section class="copy-panel" aria-label="Configuración de impresión de fotografías">
+          <label
+            class="upload-zone"
+            (dragover)="$event.preventDefault()"
+            (drop)="handlePhotoDrop($event)"
+          >
+            <input
+              type="file"
+              [accept]="acceptedPhotoFormats"
+              multiple
+              (change)="handlePhotoFileInput($event)"
+            />
+            <span class="upload-icon" aria-hidden="true">↑</span>
+            <strong>Arrastra tus fotografías aquí</strong>
+            <span>o <u>búscalas en tu dispositivo</u></span>
+            <small>Formatos permitidos: JPG, JPEG, PNG y WEBP. Máximo 30 MB por archivo</small>
+          </label>
+
+          @if (photoFormatError()) {
+            <p class="copy-error">{{ photoFormatError() }}</p>
+          }
+
+          @if (photoFiles().length > 0) {
+            <div class="selected-files">
+              <h2>Fotografías seleccionadas</h2>
+              @for (file of photoFiles(); track file.name + file.size + $index) {
+                <div class="selected-file">
+                  <span class="file-icon">▧</span>
+                  <span class="file-name"
+                    >{{ file.name
+                    }}<small>{{ (file.size / 1024 / 1024).toFixed(2) }} MB</small></span
+                  >
+                  <button
+                    type="button"
+                    [disabled]="uploading()"
+                    (click)="removePhotoFile($index)"
+                    [attr.aria-label]="'Quitar ' + file.name"
+                  >
+                    ×
+                  </button>
+                </div>
+              }
+              @if (photoFiles().length > 1) {
+                <p class="copy-note">
+                  Se creará un pedido por cada archivo, con las mismas opciones.
+                </p>
+              }
+            </div>
+          }
+
+          <div class="copy-options photo-options">
+            <fieldset>
+              <legend>Tipo de impresión</legend>
+              @for (type of photoTypes; track type.value) {
+                <label
+                  ><input
+                    type="radio"
+                    name="photo-type"
+                    [value]="type.value"
+                    [checked]="photoType() === type.value"
+                    (change)="selectPhotoType(type.value)"
+                  />
+                  {{ type.label }}</label
+                >
+              }
+            </fieldset>
+            <fieldset>
+              <legend>Formato</legend>
+              @if (photoType() === 'calendario-mensual') {
+                <span class="photo-fixed-format">Formato único: 15 × 20 cm</span>
+              } @else {
+                @for (option of photoOptions(); track option.value) {
+                  <label
+                    ><input
+                      type="radio"
+                      name="photo-size"
+                      [value]="option.value"
+                      [checked]="photoSize() === option.value"
+                      (change)="photoSize.set(option.value)"
+                    />
+                    {{ option.label }}</label
+                  >
+                }
+              }
+            </fieldset>
+          </div>
+
+          <label class="photo-quantity"
+            >Número de copias
+            <input
+              type="number"
+              min="1"
+              step="1"
+              [value]="photoQuantity()"
+              (input)="photoQuantity.set(+$any($event.target).value)"
+            />
+          </label>
+          <button
+            class="copy-submit"
+            type="button"
+            [disabled]="photoFiles().length === 0 || uploading()"
+            (click)="submitPhotoRequest()"
+          >
+            {{ uploading() ? 'Enviando…' : 'Enviar solicitud de impresión' }}
+          </button>
+          @if (photoSubmitMessage()) {
+            <p class="copy-note copy-success">{{ photoSubmitMessage() }}</p>
+          }
+          @if (photoSubmitError()) {
+            <p class="copy-error">{{ photoSubmitError() }}</p>
+          }
+          <p class="copy-note">
+            La administración podrá descargar las fotografías para imprimirlas.
+          </p>
+        </section>
+      </main>
+      <ng-container *ngTemplateOutlet="siteFooter" />
+    </div>
+  }
+  @case ('fotocopias') {
+    <div class="page-shell copies-page">
+      <button class="back-button" type="button" (click)="goHome()">← Volver al inicio</button>
+      <ng-container *ngTemplateOutlet="simpleHeader" />
+      <main class="copies-content">
+        <section class="copies-heading">
+          <p class="eyebrow">Fotocopias e impresión</p>
+          <h1>Solicita tus fotocopias</h1>
+          <p>Sube tus documentos, elige cómo quieres imprimirlos y los prepararemos en tienda.</p>
+        </section>
+
+        <section class="copy-panel" aria-label="Configuración de fotocopias">
+          <label
+            class="upload-zone"
+            (dragover)="$event.preventDefault()"
+            (drop)="handleCopyDrop($event)"
+          >
+            <input
+              type="file"
+              [accept]="acceptedCopyFormats"
+              multiple
+              (change)="handleCopyFileInput($event)"
+            />
+            <span class="upload-icon" aria-hidden="true">↑</span>
+            <strong>Arrastra tus archivos aquí</strong>
+            <span>o <u>búscalos en tu dispositivo</u></span>
+            <small
+              >Formatos permitidos: PDF, Word, Writer, JPG y PNG. Máximo 30 MB por archivo</small
+            >
+          </label>
+
+          @if (copyFormatError()) {
+            <p class="copy-error">{{ copyFormatError() }}</p>
+          }
+
+          @if (copyFiles().length > 0) {
+            <div class="selected-files">
+              <h2>Archivos seleccionados</h2>
+              @for (file of copyFiles(); track file.name + file.size + $index) {
+                <div class="selected-file">
+                  <span class="file-icon">▤</span>
+                  <span class="file-name"
+                    >{{ file.name
+                    }}<small>{{ (file.size / 1024 / 1024).toFixed(2) }} MB</small></span
+                  >
+                  <button
+                    type="button"
+                    [disabled]="uploading()"
+                    (click)="removeCopyFile($index)"
+                    [attr.aria-label]="'Quitar ' + file.name"
+                  >
+                    ×
+                  </button>
+                </div>
+              }
+              @if (copyFiles().length > 1) {
+                <p class="copy-note">
+                  Se creará un pedido por cada archivo, con las mismas opciones y páginas.
+                </p>
+              }
+            </div>
+          }
+
+          <label
+            style="
+              display: grid;
+              gap: 6px;
+              margin-top: 22px;
+              color: #315d50;
+              font-size: 16px;
+              font-weight: 700;
+            "
+          >
+            <span style="display: inline-flex; align-items: center; gap: 7px">
+              <span>Páginas a imprimir <small>(opcional)</small></span>
+              <span
+                tabindex="0"
+                role="img"
+                aria-label="Información sobre las páginas a imprimir"
+                title="Escribe una página concreta o varias separadas por comas. También puedes indicar rangos, por ejemplo: 1,3-5,8. Déjalo vacío para imprimir todas."
+                style="
+                  display: inline-grid;
+                  width: 18px;
+                  height: 18px;
+                  place-items: center;
+                  border: 1px solid #78a99a;
+                  border-radius: 50%;
+                  color: #28715d;
+                  font-size: 16px;
+                  font-weight: 800;
+                  cursor: help;
+                "
+              >
+                i
+              </span>
+            </span>
+            <input
+              type="text"
+              placeholder="Ej.: 1,3-5,8"
+              style="
+                width: 100%;
+                box-sizing: border-box;
+                padding: 10px 11px;
+                border: 1px solid #badbce;
+                border-radius: 7px;
+                color: #173d35;
+                background: #fff;
+                font: inherit;
+              "
+              [value]="copySelectedPages()"
+              (input)="copySelectedPages.set($any($event.target).value)"
+            />
+            <small style="color: #4f6b63; font-size: 16px; font-weight: 400"
+              >Déjalo vacío para imprimir todas las páginas.</small
+            >
+          </label>
+
+          <div class="copy-options">
+            <fieldset>
+              <legend>Tamaño del papel</legend>
+              <label
+                ><input
+                  type="radio"
+                  name="copy-size"
+                  value="A4"
+                  [checked]="copySize() === 'A4'"
+                  (change)="copySize.set('A4')"
+                />
+                A4</label
+              >
+              <label
+                ><input
+                  type="radio"
+                  name="copy-size"
+                  value="A3"
+                  [checked]="copySize() === 'A3'"
+                  (change)="copySize.set('A3')"
+                />
+                A3</label
+              >
+            </fieldset>
+            <fieldset>
+              <legend>Tipo de papel</legend>
+              <label
+                ><input
+                  type="radio"
+                  name="copy-paper"
+                  value="80g"
+                  [checked]="copyPaper() === '80g'"
+                  (change)="copyPaper.set('80g')"
+                />
+                Papel 80 g</label
+              >
+              <label
+                ><input
+                  type="radio"
+                  name="copy-paper"
+                  value="185g"
+                  [checked]="copyPaper() === '185g'"
+                  (change)="copyPaper.set('185g')"
+                />
+                Papel 185 g</label
+              >
+              <label
+                ><input
+                  type="radio"
+                  name="copy-paper"
+                  value="200g"
+                  [checked]="copyPaper() === '200g'"
+                  (change)="copyPaper.set('200g')"
+                />
+                Papel 200 g</label
+              >
+            </fieldset>
+            <fieldset>
+              <legend>Color de impresión</legend>
+              <label
+                ><input
+                  type="radio"
+                  name="copy-colour"
+                  value="color"
+                  [checked]="copyColour() === 'color'"
+                  (change)="copyColour.set('color')"
+                />
+                A color</label
+              >
+              <label
+                ><input
+                  type="radio"
+                  name="copy-colour"
+                  value="bw"
+                  [checked]="copyColour() === 'bw'"
+                  (change)="copyColour.set('bw')"
+                />
+                Blanco y negro</label
+              >
+            </fieldset>
+            <fieldset>
+              <legend>Caras</legend>
+              <label
+                ><input
+                  type="radio"
+                  name="copy-sides"
+                  value="1"
+                  [checked]="copySides() === '1'"
+                  (change)="copySides.set('1')"
+                />
+                1 cara</label
+              >
+              <label
+                ><input
+                  type="radio"
+                  name="copy-sides"
+                  value="2"
+                  [checked]="copySides() === '2'"
+                  (change)="copySides.set('2')"
+                />
+                2 caras</label
+              >
+            </fieldset>
+            <fieldset>
+              <legend>Orientación</legend>
+              <label
+                ><input
+                  type="radio"
+                  name="copy-orientation"
+                  value="vertical"
+                  [checked]="copyOrientation() === 'vertical'"
+                  (change)="copyOrientation.set('vertical')"
+                />
+                Vertical</label
+              >
+              <label
+                ><input
+                  type="radio"
+                  name="copy-orientation"
+                  value="horizontal"
+                  [checked]="copyOrientation() === 'horizontal'"
+                  (change)="copyOrientation.set('horizontal')"
+                />
+                Horizontal</label
+              >
+            </fieldset>
+            <fieldset>
+              <legend>Tipo de documento</legend>
+              <label
+                ><input
+                  type="radio"
+                  name="copy-document-type"
+                  value="documento"
+                  [checked]="copyDocumentType() === 'documento'"
+                  (change)="copyDocumentType.set('documento')"
+                />
+                Documento</label
+              >
+              <label
+                ><input
+                  type="radio"
+                  name="copy-document-type"
+                  value="diapositivas"
+                  [checked]="copyDocumentType() === 'diapositivas'"
+                  (change)="copyDocumentType.set('diapositivas')"
+                />
+                Diapositivas</label
+              >
+            </fieldset>
+            @if (copyDocumentType() === 'diapositivas') {
+              <fieldset style="grid-column: 1 / -1">
+                <legend>Diapositivas por página</legend>
+                <label
+                  ><input
+                    type="radio"
+                    name="slides-per-page"
+                    value="1"
+                    [checked]="slidesPerPage() === '1'"
+                    (change)="slidesPerPage.set('1')"
+                  />
+                  1 por página</label
+                >
+                <label
+                  ><input
+                    type="radio"
+                    name="slides-per-page"
+                    value="2"
+                    [checked]="slidesPerPage() === '2'"
+                    (change)="slidesPerPage.set('2')"
+                  />
+                  2 por página</label
+                >
+                <label
+                  ><input
+                    type="radio"
+                    name="slides-per-page"
+                    value="4"
+                    [checked]="slidesPerPage() === '4'"
+                    (change)="slidesPerPage.set('4')"
+                  />
+                  4 por página</label
+                >
+              </fieldset>
+            }
+            <fieldset>
+              <legend>Encuadernación (opcional)</legend>
+              <label>
+                Tipo de encuadernación
+                <select
+                  name="copy-binding"
+                  [value]="copyBinding()"
+                  (change)="copyBinding.set($any($event.target).value)"
+                >
+                  <option value="ninguno">Sin encuadernar</option>
+                  <option value="6">6 páginas - 1,60 €</option>
+                  <option value="8">8 páginas - 1,80 €</option>
+                  <option value="10">10 páginas - 2,00 €</option>
+                  <option value="12">12 páginas - 2,50 €</option>
+                  <option value="14">14 páginas - 3,00 €</option>
+                  <option value="16">16 páginas - 3,20 €</option>
+                  <option value="18">18 páginas - 3,30 €</option>
+                  <option value="20">20 páginas - 3,50 €</option>
+                  <option value="22">22 páginas - 3,80 €</option>
+                  <option value="24">24 páginas - 4,00 €</option>
+                  <option value="26">26 páginas - 4,20 €</option>
+                  <option value="28">28 páginas - 4,40 €</option>
+                  <option value="30">30 páginas - 4,60 €</option>
+                  <option value="32">32 páginas - 4,80 €</option>
+                  <option value="34">34 páginas - 5,00 €</option>
+                  <option value="36">36 páginas - 5,20 €</option>
+                  <option value="38">38 páginas - 5,40 €</option>
+                  <option value="40">40 páginas - 5,60 €</option>
+                  <option value="46">46 páginas - 5,80 €</option>
+                  <option value="50">50 páginas - 6,00 €</option>
+                </select>
+              </label>
+            </fieldset>
+          </div>
+          <div
+            style="
+              display: flex;
+              flex-wrap: wrap;
+              align-items: center;
+              justify-content: center;
+              gap: 24px;
+              margin-top: 20px;
+            "
+          >
+            <label
+              class="photo-quantity"
+              style="width: auto; margin: 0; justify-content: center; gap: 14px"
+            >
+              <span>Cantidad de copias</span>
+              <input
+                type="number"
+                min="1"
+                step="1"
+                style="width: 64px; padding: 8px 7px; text-align: center"
+                [value]="copyQuantity()"
+                (input)="copyQuantity.set(+$any($event.target).value)"
+              />
+            </label>
+            <label
+              style="
+                display: inline-flex;
+                align-items: center;
+                gap: 7px;
+                color: #315d50;
+                font-size: 16px;
+                font-weight: 700;
+              "
+            >
+              <input
+                type="checkbox"
+                [checked]="copyLaminated()"
+                (change)="copyLaminated.set($any($event.target).checked)"
+              />
+              Añadir plastificado
+            </label>
+          </div>
+
+          <label class="copy-notes"
+            >Notas
+            <textarea
+              rows="4"
+              maxlength="500"
+              placeholder="Indica cualquier detalle sobre tus fotocopias..."
+              [value]="copyNotes()"
+              (input)="copyNotes.set($any($event.target).value)"
+            ></textarea>
+          </label>
+          <button
+            class="copy-submit"
+            type="button"
+            [disabled]="copyFiles().length === 0 || uploading()"
+            (click)="submitCopyRequest()"
+          >
+            {{ uploading() ? 'Enviando…' : 'Enviar solicitud' }}
+          </button>
+          @if (copySubmitMessage()) {
+            <p class="copy-note copy-success" style="font-size: 19px; font-weight: 700">
+              {{ copySubmitMessage() }}
+            </p>
+          }
+          @if (copySubmitError()) {
+            <p class="copy-error">{{ copySubmitError() }}</p>
+          }
+        </section>
+      </main>
+      <ng-container *ngTemplateOutlet="siteFooter" />
+    </div>
+  }
+  @case ('libros') {
+    <div class="page-shell books-page">
+      <button class="back-button" type="button" (click)="goHome()">← Volver al inicio</button>
+      <ng-container *ngTemplateOutlet="fullHeader; context: { $implicit: false }" />
+
+      <main class="books-content">
+        <section class="books-heading">
+          <p class="eyebrow">Encargos de libros</p>
+          <h1>Encuentra tu próximo libro</h1>
+          <p>Busca por título o ISBN y pídenos que lo preparemos en tienda.</p>
+          <form class="books-search" (submit)="$event.preventDefault(); searchBooks()">
+            <label class="sr-only" for="book-search">Buscar libros</label>
+            <input
+              id="book-search"
+              type="search"
+              [value]="searchTerm()"
+              (input)="searchTerm.set($any($event.target).value)"
+              placeholder="Título o ISBN"
+            />
+            <button type="submit">Buscar</button>
+          </form>
+        </section>
+
+        <div class="books-layout">
+          <aside class="books-filters" aria-label="Filtros">
+            <h2>Filtrar libros</h2>
+            <fieldset>
+              <legend>Idioma</legend>
+              <label class="filter-option"
+                ><input
+                  type="radio"
+                  name="idioma"
+                  [checked]="catalogLanguage() === ''"
+                  (change)="setCatalogFilter(catalogLanguage, '')"
+                />
+                Todos</label
+              >
+              @for (language of languages; track language[0]) {
+                <label class="filter-option"
+                  ><input
+                    type="radio"
+                    name="idioma"
+                    [checked]="catalogLanguage() === language[0]"
+                    (change)="setCatalogFilter(catalogLanguage, language[0])"
+                  />
+                  {{ language[1] }}</label
+                >
+              }
+            </fieldset>
+            <fieldset>
+              <legend>Precio</legend>
+              @for (price of priceOptions; track price[0]) {
+                <label class="filter-option"
+                  ><input
+                    type="radio"
+                    name="precio"
+                    [checked]="catalogPrice() === price[0]"
+                    (change)="setCatalogFilter(catalogPrice, price[0])"
+                  />
+                  {{ price[1] }}</label
+                >
+              }
+            </fieldset>
+            <label class="filter-order"
+              >Ordenar por
+              <select (change)="setCatalogFilter(catalogOrder, $any($event.target).value)">
+                <option value="titulo" [selected]="catalogOrder() === 'titulo'">
+                  Título (A-Z)
+                </option>
+                <option value="precio-asc" [selected]="catalogOrder() === 'precio-asc'">
+                  Más baratos primero
+                </option>
+                <option value="precio-desc" [selected]="catalogOrder() === 'precio-desc'">
+                  Más caros primero
+                </option>
+              </select>
+            </label>
+            <button class="secondary-button" type="button" (click)="clearCatalogFilters()">
+              Quitar filtros
+            </button>
+          </aside>
+
+          <div class="books-results">
+            @if (error()) {
+              <p class="feedback error-feedback">{{ error() }}</p>
+            } @else if (requestMessage()) {
+              <p class="feedback success-feedback">{{ requestMessage() }}</p>
+            }
+
+            <div id="catalogo" class="catalog-anchor"></div>
+            @if (catalog(); as result) {
+              <p class="catalog-count" aria-live="polite">
+                @if (result.total === 0) {
+                  No hemos encontrado libros con esa búsqueda. Prueba con otras palabras o quita los
+                  filtros.
+                } @else if (result.hayMas) {
+                  Hay más de {{ result.total | number }} libros. Escribe un título para encontrar el
+                  tuyo más rápido.
+                } @else {
+                  {{ result.total | number }}
+                  {{ result.total === 1 ? 'libro encontrado' : 'libros encontrados' }}
+                }
+              </p>
+            }
+
+            @if (loading() && !catalog()) {
+              <p class="empty-state">Buscando libros...</p>
+            } @else if (catalog(); as result) {
+              <section
+                class="book-grid catalog-grid"
+                [class.is-loading]="loading()"
+                aria-label="Resultados de libros"
+              >
+                @for (book of result.libros; track book.isbn) {
+                  @let covers = catalogCovers(book);
+                  <article class="book-card">
+                    <div class="book-cover">
+                      <img
+                        [src]="covers[0]"
+                        [alt]="'Portada de ' + book.titulo"
+                        loading="lazy"
+                        (load)="nextCover($event, covers)"
+                        (error)="nextCover($event, covers)"
+                      />
+                      <div
+                        class="generic-cover"
+                        [attr.data-tone]="coverTone(book.isbn)"
+                        aria-hidden="true"
+                      >
+                        <span class="generic-ornament">✦</span>
+                        <span class="generic-title">{{ book.titulo }}</span>
+                        <span class="generic-brand">Papelería Sambori</span>
+                      </div>
+                    </div>
+                    <div class="book-info">
+                      <p class="book-category">{{ languageName(book.idioma) }}</p>
+                      <h3>{{ book.titulo }}</h3>
+                      @if (book.autor) {
+                        <p class="book-author">{{ book.autor }}</p>
+                      }
+                      @if (bookDetails(book); as details) {
+                        <p class="book-details">{{ details }}</p>
+                      }
+                      <p class="book-isbn">ISBN {{ book.isbn }}</p>
+                      <div class="book-bottom">
+                        <strong>{{ book.precio | number: '1.2-2' }} €</strong>
+                        <button
+                          type="button"
+                          [disabled]="!!requestedBooks()[book.isbn]"
+                          (click)="requestCatalogBook(book)"
+                        >
+                          {{ requestedBooks()[book.isbn] || 'Pedir en tienda' }}
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                }
+              </section>
+
+              @if (catalogPages().length > 0) {
+                <nav class="pagination" aria-label="Páginas de resultados">
+                  <button
+                    type="button"
+                    class="page-step"
+                    [disabled]="result.pagina === 1 || loading()"
+                    (click)="goToCatalogPage(result.pagina - 1)"
+                  >
+                    ← Anterior
+                  </button>
+                  <div class="page-numbers">
+                    @for (page of catalogPages(); track $index) {
+                      @if (page === null) {
+                        <span class="page-gap" aria-hidden="true">…</span>
+                      } @else {
+                        <button
+                          type="button"
+                          [class.current]="page === result.pagina"
+                          [attr.aria-current]="page === result.pagina ? 'page' : null"
+                          [attr.aria-label]="'Página ' + page"
+                          [disabled]="loading()"
+                          (click)="goToCatalogPage(page)"
+                        >
+                          {{ page }}
+                        </button>
+                      }
+                    }
+                  </div>
+                  <button
+                    type="button"
+                    class="page-step"
+                    [disabled]="result.pagina === result.totalPaginas || loading()"
+                    (click)="goToCatalogPage(result.pagina + 1)"
+                  >
+                    Siguiente →
+                  </button>
+                </nav>
+                <p class="page-info">Página {{ result.pagina }}</p>
+              }
+            }
+          </div>
         </div>
-      </div>
-    </main>
-    <ng-container *ngTemplateOutlet="siteFooter" />
-    @if (isUnauthenticatedOrderModalOpen()) {
-      <div class="modal-backdrop" role="presentation" (click)="closeUnauthenticatedOrderModal()">
-        <section class="order-modal" role="dialog" aria-modal="true" aria-labelledby="order-modal-title" (click)="$event.stopPropagation()">
-          <button class="modal-close" type="button" aria-label="Cerrar aviso" (click)="closeUnauthenticatedOrderModal()">×</button>
-          <span class="brand-mark" aria-hidden="true"><span class="brand-fold"></span></span>
-          <h2 id="order-modal-title">Necesitas una cuenta</h2>
-          <p>No estás registrado. Para encargar o hacer un pedido tienes que registrarte o iniciar sesión.</p>
-          <div class="modal-actions">
-            <button class="primary-button" type="button" (click)="goToLoginFromOrderModal()">Iniciar sesión</button>
-            <button class="secondary-button" type="button" (click)="closeUnauthenticatedOrderModal(); openRegister()">Registrarme</button>
+      </main>
+      <ng-container *ngTemplateOutlet="siteFooter" />
+      @if (isUnauthenticatedOrderModalOpen()) {
+        <div class="modal-backdrop" role="presentation" (click)="closeUnauthenticatedOrderModal()">
+          <section
+            class="order-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="order-modal-title"
+            (click)="$event.stopPropagation()"
+          >
+            <button
+              class="modal-close"
+              type="button"
+              aria-label="Cerrar aviso"
+              (click)="closeUnauthenticatedOrderModal()"
+            >
+              ×
+            </button>
+            <span class="brand-mark" aria-hidden="true"><span class="brand-fold"></span></span>
+            <h2 id="order-modal-title">Necesitas una cuenta</h2>
+            <p>
+              No estás registrado. Para encargar o hacer un pedido tienes que registrarte o iniciar
+              sesión.
+            </p>
+            <div class="modal-actions">
+              <button class="primary-button" type="button" (click)="goToLoginFromOrderModal()">
+                Iniciar sesión
+              </button>
+              <button
+                class="secondary-button"
+                type="button"
+                (click)="closeUnauthenticatedOrderModal(); openRegister()"
+              >
+                Registrarme
+              </button>
+            </div>
+          </section>
+        </div>
+      }
+    </div>
+  }
+  @default {
+    <div class="page-shell">
+      <ng-container *ngTemplateOutlet="fullHeader; context: { $implicit: false }" />
+
+      <main class="content">
+        <section class="hero-card" aria-labelledby="welcome-title">
+          <div class="hero-copy">
+            <p class="eyebrow">Tu papelería de confianza</p>
+            <div class="store-hours" id="welcome-title">
+              <strong>Horario</strong>
+              <span class="store-hours-days">De lunes a viernes</span>
+              <span><b>Mañanas</b> 09:00 a 13:00</span>
+              <span><b>Tardes</b> 17:00 a 20:00</span>
+              <span class="store-hours-saturday"><b>Mañanas de sábado</b> 09:30 a 13:30</span>
+            </div>
+          </div>
+          <div class="hero-image-wrap" aria-label="Fotos de la Papelería Sambori">
+            @for (image of heroImages; track image; let index = $index) {
+              <img
+                [src]="image"
+                [alt]="'Interior de la Papelería Sambori, imagen ' + (heroImages.length - index)"
+                class="hero-image"
+                [class.active]="heroSlide() === index"
+              />
+            }
           </div>
         </section>
-      </div>
-    }
-  </div>
-} @default {
-<div class="page-shell">
-  <ng-container *ngTemplateOutlet="fullHeader; context: { $implicit: false }" />
 
-  <main class="content">
-    <section class="hero-card" aria-labelledby="welcome-title">
-      <div class="hero-copy">
-        <p class="eyebrow">Tu papelería de confianza</p>
-        <div class="store-hours" id="welcome-title">
-          <strong>Horario</strong>
-          <span class="store-hours-days">De lunes a viernes</span>
-          <span><b>Mañanas</b> 09:00 a 13:00</span>
-          <span><b>Tardes</b> 17:00 a 20:00</span>
-          <span class="store-hours-saturday"><b>Mañanas de sábado</b> 09:30 a 13:30</span>
-        </div>
-      </div>
-      <div class="hero-image-wrap" aria-label="Fotos de la Papelería Sambori">
-        @for (image of heroImages; track image; let index = $index) {
-          <img [src]="image" [alt]="'Interior de la Papelería Sambori, imagen ' + (heroImages.length - index)" class="hero-image" [class.active]="heroSlide() === index" />
-        }
-      </div>
-    </section>
+        <section class="service-grid" aria-label="Servicios principales">
+          <article class="service-card copies-card">
+            <div class="service-image-wrap" aria-hidden="true">
+              <img
+                src="/servicio-fotocopias.svg"
+                alt="Ilustración solicitar fotocopias"
+                class="service-image"
+              />
+            </div>
+            <div class="service-content">
+              <h2>Solicitar<br />Fotocopias</h2>
+              <p>Fotocopias e Impresión</p>
+              <button class="service-button" type="button" (click)="openCopies()">
+                Subir archivo / Solicitar
+              </button>
+            </div>
+          </article>
 
-    <section class="service-grid" aria-label="Servicios principales">
-      <article class="service-card copies-card">
-        <div class="service-image-wrap" aria-hidden="true">
-          <img src="/servicio-fotocopias.svg" alt="Ilustración solicitar fotocopias" class="service-image" />
-        </div>
-        <div class="service-content">
-          <h2>Solicitar<br />Fotocopias</h2>
-          <p>Fotocopias e Impresión</p>
-          <button class="service-button" type="button" (click)="openCopies()">Subir archivo / Solicitar</button>
-        </div>
-      </article>
-
-      <article class="service-card books-card" (click)="openBooks()" role="button" tabindex="0" (keydown.enter)="openBooks()" (keydown.space)="openBooks(); $event.preventDefault()">
-        <div class="service-image-wrap" aria-hidden="true">
-          <img src="/servicio-libros.svg" alt="Ilustración encargar libros" class="service-image" />
-        </div>
-        <div class="service-content">
-          <h2>Encargar<br />Libros</h2>
-          <p>Encargos de Libros</p>
-          <button class="service-button" type="button" (click)="openBooks()">Buscar / Encargar libro</button>
-        </div>
-      </article>
-      <article class="service-card photos-card" (click)="openPhotos()" role="button" tabindex="0" (keydown.enter)="openPhotos()" (keydown.space)="openPhotos(); $event.preventDefault()">
-        <div class="service-image-wrap" aria-hidden="true">
-          <img src="/servicio-fotografias.svg" alt="Ilustración imprimir fotografías" class="service-image" />
-        </div>
-        <div class="service-content">
-          <h2>Imprimir<br />fotografías</h2>
-          <p>Fotos en distintos formatos</p>
-          <button class="service-button" type="button" (click)="openPhotos()">Solicitar impresión</button>
-        </div>
-      </article>
-    </section>
-  </main>
-  <ng-container *ngTemplateOutlet="siteFooter" />
-</div>
+          <article
+            class="service-card books-card"
+            (click)="openBooks()"
+            role="button"
+            tabindex="0"
+            (keydown.enter)="openBooks()"
+            (keydown.space)="openBooks(); $event.preventDefault()"
+          >
+            <div class="service-image-wrap" aria-hidden="true">
+              <img
+                src="/servicio-libros.svg"
+                alt="Ilustración encargar libros"
+                class="service-image"
+              />
+            </div>
+            <div class="service-content">
+              <h2>Encargar<br />Libros</h2>
+              <p>Encargos de Libros</p>
+              <button class="service-button" type="button" (click)="openBooks()">
+                Buscar / Encargar libro
+              </button>
+            </div>
+          </article>
+          <article
+            class="service-card photos-card"
+            (click)="openPhotos()"
+            role="button"
+            tabindex="0"
+            (keydown.enter)="openPhotos()"
+            (keydown.space)="openPhotos(); $event.preventDefault()"
+          >
+            <div class="service-image-wrap" aria-hidden="true">
+              <img
+                src="/servicio-fotografias.svg"
+                alt="Ilustración imprimir fotografías"
+                class="service-image"
+              />
+            </div>
+            <div class="service-content">
+              <h2>Imprimir<br />fotografías</h2>
+              <p>Fotos en distintos formatos</p>
+              <button class="service-button" type="button" (click)="openPhotos()">
+                Solicitar impresión
+              </button>
+            </div>
+          </article>
+        </section>
+      </main>
+      <ng-container *ngTemplateOutlet="siteFooter" />
+    </div>
   }
 }
 
 <!-- Piezas comunes a varias pantallas -->
 <ng-template #brandLink>
-  <a class="brand" href="#" (click)="goHome(); $event.preventDefault()" aria-label="Papelería Sambori, inicio">
+  <a
+    class="brand"
+    href="#"
+    (click)="goHome(); $event.preventDefault()"
+    aria-label="Papelería Sambori, inicio"
+  >
     <span class="brand-mark" aria-hidden="true"><span class="brand-fold"></span></span>
     <span class="brand-name">Papelería<br />Sambori</span>
   </a>
 </ng-template>
 
 <ng-template #installButton>
-  @if (installButtonVisible()) { <button class="install-button" type="button" (click)="installPwa()">⇩ Instalar</button> }
+  @if (installButtonVisible()) {
+    <button class="install-button" type="button" (click)="installPwa()">⇩ Instalar</button>
+  }
 </ng-template>
 
 <ng-template #simpleHeader>
@@ -708,24 +1512,43 @@
     <ng-container *ngTemplateOutlet="installButton" />
     <ng-container *ngTemplateOutlet="brandLink" />
     <nav class="header-actions" aria-label="Acciones de usuario">
-      <button class="icon-button cart-button" type="button" aria-label="Mis pedidos" (click)="openCart()">
+      <button
+        class="icon-button cart-button"
+        type="button"
+        aria-label="Mis pedidos"
+        (click)="openCart()"
+      >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M3 4h2l2.1 10.1a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 1.9-1.5L21 7H6"></path>
           <circle cx="9.5" cy="20" r="1.2"></circle>
           <circle cx="18" cy="20" r="1.2"></circle>
         </svg>
         @if (hasCustomerOrders()) {
-          <span class="cart-indicator" [attr.aria-label]="'Tienes ' + customerOrders().length + ' pedidos pendientes de revisar'">
-            @if (showCount) { {{ customerOrders().length }} }
+          <span
+            class="cart-indicator"
+            [attr.aria-label]="
+              'Tienes ' + customerOrders().length + ' pedidos pendientes de revisar'
+            "
+          >
+            @if (showCount) {
+              {{ customerOrders().length }}
+            }
           </span>
         }
       </button>
-      <button class="account-button" type="button" [attr.aria-label]="loggedUser() ? 'Cuenta de ' + loggedUser()?.nombre : 'Iniciar sesión'" (click)="openAccount()">
+      <button
+        class="account-button"
+        type="button"
+        [attr.aria-label]="loggedUser() ? 'Cuenta de ' + loggedUser()?.nombre : 'Iniciar sesión'"
+        (click)="openAccount()"
+      >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="12" cy="7.5" r="3.5"></circle>
           <path d="M4.5 20c.5-3.6 3.1-5.8 7.5-5.8s7 2.2 7.5 5.8"></path>
         </svg>
-        @if (loggedUser()) { <span>{{ loggedUser()?.nombre }}</span> }
+        @if (loggedUser()) {
+          <span>{{ loggedUser()?.nombre }}</span>
+        }
       </button>
       @if (loggedUser()) {
         @if (loggedUser()?.rol === 'ADMIN') {
@@ -733,7 +1556,9 @@
         }
         <button class="logout-button" type="button" (click)="logout()">Cerrar sesión</button>
       } @else {
-        <button class="logout-button register-button" type="button" (click)="openRegister()">Registrarse</button>
+        <button class="logout-button register-button" type="button" (click)="openRegister()">
+          Registrarse
+        </button>
       }
     </nav>
   </header>
@@ -747,7 +1572,9 @@
       </div>
       <div class="footer-contact">
         <a href="tel:613012120"><span class="contact-icon">☎</span> 613 012 120</a>
-        <a href="mailto:papeleriasambori@gmail.com"><span class="contact-icon">✉</span> papeleriasambori@gmail.com</a>
+        <a href="mailto:papeleriasambori@gmail.com"
+          ><span class="contact-icon">✉</span> papeleriasambori@gmail.com</a
+        >
       </div>
     </div>
   </footer>
