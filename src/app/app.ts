@@ -112,7 +112,7 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 /** Pantallas de la aplicación. Solo hay una visible a la vez. */
-type Pagina = 'inicio' | 'libros' | 'fotocopias' | 'fotos' | 'privacidad'
+type Pagina = 'inicio' | 'libros' | 'fotocopias' | 'fotos'
   | 'pedidos' | 'cuenta' | 'login' | 'admin';
 
 const API = `${API_URL}/api`;
@@ -270,16 +270,16 @@ export class App implements OnDestroy {
   }
 
   protected async installPwa(): Promise<void> {
-    if (!this.deferredInstallPrompt) {
-      const message = window.isSecureContext
-        ? 'Este navegador todavía no ofrece la instalación automática. Abre su menú y selecciona "Instalar aplicación" o "Añadir a pantalla de inicio".'
-        : 'La instalación requiere HTTPS. En desarrollo usa localhost o publica la web con HTTPS.';
-      window.alert(message);
+    // index.html guarda el aviso de instalación si llegó antes de que arrancara Angular.
+    const avisoTemprano = (window as { __avisoInstalar?: BeforeInstallPromptEvent }).__avisoInstalar;
+    const installPrompt = this.deferredInstallPrompt ?? avisoTemprano ?? null;
+    if (!installPrompt) {
+      window.alert(this.instruccionesInstalar());
       return;
     }
 
-    const installPrompt = this.deferredInstallPrompt;
     this.deferredInstallPrompt = null;
+    delete (window as { __avisoInstalar?: BeforeInstallPromptEvent }).__avisoInstalar;
     try {
       await installPrompt.prompt();
       await installPrompt.userChoice;
@@ -287,6 +287,22 @@ export class App implements OnDestroy {
       this.deferredInstallPrompt = installPrompt;
       console.error('No se pudo abrir el diálogo de instalación de la PWA.', error);
     }
+  }
+
+  /** Pasos a mano para los navegadores que no instalan con un botón (iPhone, Firefox...). */
+  private instruccionesInstalar(): string {
+    const agente = navigator.userAgent;
+    if (/iPhone|iPad|iPod/.test(agente) || (/Macintosh/.test(agente) && navigator.maxTouchPoints > 1)) {
+      return 'Para instalar la aplicación en el iPhone o iPad:\n\n'
+        + '1. Pulsa el botón Compartir (el cuadrado con una flecha hacia arriba), abajo en Safari.\n'
+        + '2. Elige «Añadir a pantalla de inicio».\n'
+        + '3. Pulsa «Añadir».';
+    }
+    if (/Firefox/.test(agente)) {
+      return 'Firefox no instala aplicaciones web. Abre esta página con Chrome o Edge y pulsa de nuevo «Instalar».';
+    }
+    return 'Si ya tienes la aplicación instalada, búscala entre tus aplicaciones.\n\n'
+      + 'Si no, abre el menú del navegador (los tres puntos ⋮) y elige «Instalar aplicación» o «Añadir a pantalla de inicio».';
   }
 
   protected nextHeroSlide(): void {
@@ -322,7 +338,6 @@ export class App implements OnDestroy {
       case 'libros': this.openBooks(); break;
       case 'fotocopias': this.openCopies(); break;
       case 'fotos': this.openPhotos(); break;
-      case 'privacidad': this.openPrivacy(); break;
       case 'pedidos': this.openCart(); break;
       case 'cuenta': this.openAccount(); break;
       case 'login': this.loggedUser() ? this.goHome() : this.openLogin(); break;
@@ -874,10 +889,6 @@ export class App implements OnDestroy {
 
   protected openPhotos(): void {
     this.showPage('fotos');
-  }
-
-  protected openPrivacy(): void {
-    this.showPage('privacidad');
   }
 
   /** Busca con los filtros actuales desde la primera página. */
