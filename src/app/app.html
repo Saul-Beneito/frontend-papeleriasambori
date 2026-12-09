@@ -595,48 +595,114 @@
       <section class="books-heading">
         <p class="eyebrow">Encargos de libros</p>
         <h1>Encuentra tu próximo libro</h1>
-        <p>Busca por título, autor o ISBN y pídenos que lo preparemos en tienda.</p>
+        <p>Busca por título o ISBN y pídenos que lo preparemos en tienda.</p>
         <form class="books-search" (submit)="$event.preventDefault(); searchBooks()">
           <label class="sr-only" for="book-search">Buscar libros</label>
-          <input id="book-search" type="search" [value]="searchTerm()" (input)="searchTerm.set($any($event.target).value)" placeholder="Busca un título, autor o ISBN" />
+          <input id="book-search" type="search" [value]="searchTerm()" (input)="searchTerm.set($any($event.target).value)" placeholder="Título o ISBN" />
           <button type="submit">Buscar</button>
         </form>
       </section>
 
-      @if (error()) {
-        <p class="feedback error-feedback">{{ error() }}</p>
-      } @else if (requestMessage()) {
-        <p class="feedback success-feedback">{{ requestMessage() }}</p>
-      }
+      <div class="books-layout">
+        <aside class="books-filters" aria-label="Filtros">
+          <h2>Filtrar libros</h2>
+          <fieldset>
+            <legend>Idioma</legend>
+            <label class="filter-option"><input type="radio" name="idioma" [checked]="catalogLanguage() === ''" (change)="setCatalogFilter(catalogLanguage, '')" /> Todos</label>
+            @for (language of languages; track language[0]) {
+              <label class="filter-option"><input type="radio" name="idioma" [checked]="catalogLanguage() === language[0]" (change)="setCatalogFilter(catalogLanguage, language[0])" /> {{ language[1] }}</label>
+            }
+          </fieldset>
+          <fieldset>
+            <legend>Precio</legend>
+            @for (price of priceOptions; track price[0]) {
+              <label class="filter-option"><input type="radio" name="precio" [checked]="catalogPrice() === price[0]" (change)="setCatalogFilter(catalogPrice, price[0])" /> {{ price[1] }}</label>
+            }
+          </fieldset>
+          <label class="filter-order">Ordenar por
+            <select (change)="setCatalogFilter(catalogOrder, $any($event.target).value)">
+              <option value="titulo" [selected]="catalogOrder() === 'titulo'">Título (A-Z)</option>
+              <option value="precio-asc" [selected]="catalogOrder() === 'precio-asc'">Más baratos primero</option>
+              <option value="precio-desc" [selected]="catalogOrder() === 'precio-desc'">Más caros primero</option>
+            </select>
+          </label>
+          <button class="secondary-button" type="button" (click)="clearCatalogFilters()">Quitar filtros</button>
+        </aside>
 
-      @if (loading()) {
-        <p class="empty-state">Buscando libros...</p>
-      } @else if (books().length === 0) {
-        <p class="empty-state">No hemos encontrado libros con esa búsqueda.</p>
-      } @else {
-        <section class="book-grid" aria-label="Resultados de libros">
-          @for (book of books(); track book.idProducto) {
-            <article class="book-card">
-              <div class="book-cover">
-                @if (book.isbn) {
-                  <img [src]="coverUrl(book)" [alt]="'Portada de ' + book.nombre" (error)="$any($event.target).hidden = true" />
-                }
-                <span class="cover-fallback">SAMBORI</span>
-              </div>
-              <div class="book-info">
-                <p class="book-category">LIBROS</p>
-                <h2>{{ book.nombre }}</h2>
-                <p class="book-author">{{ book.autor || 'Autor no indicado' }}</p>
-                <p class="book-description">{{ book.descripcion }}</p>
-                <div class="book-bottom">
-                  <strong>{{ book.precio | number:'1.2-2' }} €</strong>
-                  <button type="button" [disabled]="!!requestedBooks()[book.idProducto]" (click)="requestBook(book)">{{ requestedBooks()[book.idProducto] || 'Pedir en tienda' }}</button>
+        <div class="books-results">
+        @if (error()) {
+          <p class="feedback error-feedback">{{ error() }}</p>
+        } @else if (requestMessage()) {
+          <p class="feedback success-feedback">{{ requestMessage() }}</p>
+        }
+
+
+        <div id="catalogo" class="catalog-anchor"></div>
+        @if (catalog(); as result) {
+          <p class="catalog-count" aria-live="polite">
+            @if (result.total === 0) {
+              No hemos encontrado libros con esa búsqueda. Prueba con otras palabras o quita los filtros.
+            } @else if (result.hayMas) {
+              Hay más de {{ result.total | number }} libros. Escribe un título para encontrar el tuyo más rápido.
+            } @else {
+              {{ result.total | number }} {{ result.total === 1 ? 'libro encontrado' : 'libros encontrados' }}
+            }
+          </p>
+        }
+
+        @if (loading() && !catalog()) {
+          <p class="empty-state">Buscando libros...</p>
+        } @else if (catalog(); as result) {
+          <section class="book-grid catalog-grid" [class.is-loading]="loading()" aria-label="Resultados de libros">
+            @for (book of result.libros; track book.isbn) {
+              @let covers = catalogCovers(book);
+              <article class="book-card">
+                <div class="book-cover">
+                  <img [src]="covers[0]" [alt]="'Portada de ' + book.titulo" loading="lazy" (load)="nextCover($event, covers)" (error)="nextCover($event, covers)" />
+                  <div class="generic-cover" [attr.data-tone]="coverTone(book.isbn)" aria-hidden="true">
+                    <span class="generic-ornament">✦</span>
+                    <span class="generic-title">{{ book.titulo }}</span>
+                    <span class="generic-brand">Papelería Sambori</span>
+                  </div>
                 </div>
+                <div class="book-info">
+                  <p class="book-category">{{ languageName(book.idioma) }}</p>
+                  <h3>{{ book.titulo }}</h3>
+                  @if (book.autor) {
+                    <p class="book-author">{{ book.autor }}</p>
+                  }
+                  @if (bookDetails(book); as details) {
+                  <p class="book-details">{{ details }}</p>
+                }
+                <p class="book-isbn">ISBN {{ book.isbn }}</p>
+                  <div class="book-bottom">
+                    <strong>{{ book.precio | number:'1.2-2' }} €</strong>
+                    <button type="button" [disabled]="!!requestedBooks()[book.isbn]" (click)="requestCatalogBook(book)">{{ requestedBooks()[book.isbn] || 'Pedir en tienda' }}</button>
+                  </div>
+                </div>
+              </article>
+            }
+          </section>
+
+          @if (catalogPages().length > 0) {
+            <nav class="pagination" aria-label="Páginas de resultados">
+              <button type="button" class="page-step" [disabled]="result.pagina === 1 || loading()" (click)="goToCatalogPage(result.pagina - 1)">← Anterior</button>
+              <div class="page-numbers">
+                @for (page of catalogPages(); track $index) {
+                  @if (page === null) {
+                    <span class="page-gap" aria-hidden="true">…</span>
+                  } @else {
+                    <button type="button" [class.current]="page === result.pagina" [attr.aria-current]="page === result.pagina ? 'page' : null" [attr.aria-label]="'Página ' + page" [disabled]="loading()" (click)="goToCatalogPage(page)">{{ page }}</button>
+                  }
+                }
               </div>
-            </article>
+              <button type="button" class="page-step" [disabled]="result.pagina === result.totalPaginas || loading()" (click)="goToCatalogPage(result.pagina + 1)">Siguiente →</button>
+            </nav>
+            <p class="page-info">Página {{ result.pagina }}</p>
           }
-        </section>
-      }
+        }
+        </div>
+      </div>
     </main>
     <ng-container *ngTemplateOutlet="siteFooter; context: { $implicit: true }" />
     @if (isUnauthenticatedOrderModalOpen()) {

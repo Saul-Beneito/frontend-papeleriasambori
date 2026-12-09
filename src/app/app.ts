@@ -15,6 +15,34 @@ interface Producto {
   isbn?: string;
 }
 
+interface LibroCatalogo {
+  isbn: string;
+  titulo: string;
+  precio: number;
+  idioma: string;
+  imagenUrl?: string;
+  autor?: string;
+  editorial?: string;
+  coleccion?: string;
+  anio?: number;
+}
+
+interface PaginaCatalogo {
+  libros: LibroCatalogo[];
+  pagina: number;
+  totalPaginas: number;
+  total: number;
+  hayMas: boolean;
+}
+
+const IDIOMAS: Record<string, string> = {
+  es: 'Español', en: 'Inglés', fr: 'Francés', de: 'Alemán', it: 'Italiano', otro: 'Otros idiomas',
+};
+
+const PRECIOS: Record<string, [number | null, number | null]> = {
+  '': [null, null], 'hasta-10': [null, 10], '10-20': [10, 20], '20-30': [20, 30], 'mas-30': [30, null],
+};
+
 interface Usuario {
   idUsuario: number;
   nombre: string;
@@ -132,7 +160,6 @@ export class App implements OnDestroy {
   protected readonly page = signal<Pagina>('inicio');
   protected readonly isRegistering = signal(false);
   protected readonly isUnauthenticatedOrderModalOpen = signal(false);
-  protected readonly books = signal<Producto[]>([]);
   protected readonly pedidos = signal<Pedido[]>([]);
   protected readonly customerOrders = computed(() =>
     this.pedidos().filter((pedido) => pedido.estado.toUpperCase() !== 'CANCELADO')
@@ -186,7 +213,29 @@ export class App implements OnDestroy {
   protected readonly error = signal('');
   protected readonly requestMessage = signal('');
   /** Texto del botón de los libros que se están pidiendo; mientras lo hay, el botón está bloqueado. */
-  protected readonly requestedBooks = signal<Record<number, string>>({});
+  protected readonly requestedBooks = signal<Record<string, string>>({});
+  /** Catálogo de la distribuidora, de 20 en 20. */
+  protected readonly catalog = signal<PaginaCatalogo | null>(null);
+  protected readonly catalogLanguage = signal('es');
+  protected readonly catalogPrice = signal('');
+  protected readonly catalogOrder = signal('titulo');
+  protected readonly languages = Object.entries(IDIOMAS);
+  protected readonly priceOptions = [
+    ['', 'Cualquiera'], ['hasta-10', 'Hasta 10 €'], ['10-20', 'De 10 a 20 €'],
+    ['20-30', 'De 20 a 30 €'], ['mas-30', 'Más de 30 €'],
+  ];
+  protected readonly catalogPages = computed(() => {
+    const catalog = this.catalog();
+    if (!catalog || catalog.totalPaginas <= 1) {
+      return [];
+    }
+    const { pagina, totalPaginas } = catalog;
+    // la última página no se muestra: con millones de libros no sirve de nada
+    const pages = new Set([1, pagina - 1, pagina, pagina + 1]);
+    const sorted = [...pages].filter((page) => page >= 1 && page <= totalPaginas).sort((a, b) => a - b);
+    // null = hueco «…» entre números no seguidos
+    return sorted.flatMap((page, i) => (i > 0 && page - sorted[i - 1] > 1 ? [null, page] : [page]));
+  });
   protected readonly cartError = signal('');
   protected readonly cartLoading = signal(false);
   protected readonly accountData = signal<CuentaData>(CUENTA_VACIA);
@@ -831,56 +880,134 @@ export class App implements OnDestroy {
     this.showPage('privacidad');
   }
 
+  /** Busca con los filtros actuales desde la primera página. */
   protected searchBooks(): void {
-    this.loading.set(true);
-    this.error.set('');
-    const termino = encodeURIComponent(this.searchTerm().trim());
-    this.http.get<Producto[]>(`${API}/productos/buscar-libros?termino=${termino}`)
-      .subscribe({
-        next: (books) => {
-          this.books.set(books);
-          this.loading.set(false);
-        },
-        error: () => {
-          this.error.set('No se han podido cargar los libros. Comprueba que el backend esté iniciado.');
-          this.loading.set(false);
-        },
-      });
+    this.loadCatalog(1);
   }
 
-  protected requestBook(book: Producto): void {
+  protected setCatalogFilter(filter: WritableSignal<string>, value: string): void {
+    filter.set(value);
+    this.searchBooks();
+  }
+
+  protected clearCatalogFilters(): void {
+    this.searchTerm.set('');
+    this.catalogLanguage.set('');
+    this.catalogPrice.set('');
+    this.catalogOrder.set('titulo');
+    this.searchBooks();
+  }
+
+  protected goToCatalogPage(page: number): void {
+    this.loadCatalog(page);
+    document.getElementById('catalogo')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  private loadCatalog(page: number): void {
+    this.loading.set(true);
+    this.error.set('');
+    const [min, max] = PRECIOS[this.catalogPrice()] ?? [null, null];
+    const params: Record<string, string> = {
+      texto: this.searchTerm().trim(),
+      idioma: this.catalogLanguage(),
+      orden: this.catalogOrder(),
+      pagina: String(page),
+    };
+    if (min !== null) params['precioMin'] = String(min);
+    if (max !== null) params['precioMax'] = String(max);
+    this.http.get<PaginaCatalogo>(`${API}/catalogo`, { params }).subscribe({
+      next: (catalog) => {
+        this.catalog.set(catalog);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.error.set('No se han podido cargar los libros. Comprueba que el backend esté iniciado.');
+        this.loading.set(false);
+      },
+    });
+  }
+
+  /** Ficha corta del libro: «Editorial Planeta · Colección Booket · 2019». */
+  protected bookDetails(book: LibroCatalogo): string {
+    return [
+      book.editorial ? `Editorial ${book.editorial}` : '',
+      book.coleccion && book.coleccion !== book.editorial ? `Colección ${book.coleccion}` : '',
+      book.anio ? String(book.anio) : '',
+    ].filter(Boolean).join(' · ');
+  }
+
+  protected languageName(code: string): string {
+    return IDIOMAS[code] ?? '';
+  }
+
+  /**
+   * Portadas que se prueban en orden: la de la distribuidora al doble de tamaño, la normal y la de
+   * la API de Open Library por ISBN. Si ninguna carga se ve la portada genérica.
+   */
+  protected catalogCovers(book: LibroCatalogo): string[] {
+    const covers: string[] = [];
+    if (book.imagenUrl?.includes('/imagenes_small/')) {
+      covers.push(book.imagenUrl.replace('/imagenes_small/', '/imagenes_medium/'));
+    }
+    if (book.imagenUrl) {
+      covers.push(book.imagenUrl);
+    }
+    covers.push(`https://covers.openlibrary.org/b/isbn/${book.isbn}-L.jpg?default=false`);
+    return covers;
+  }
+
+  /** Pasa a la siguiente portada; las imágenes vacías o diminutas cuentan como fallo. */
+  protected nextCover(event: Event, covers: string[]): void {
+    const img = event.target as HTMLImageElement;
+    if (event.type === 'load' && img.naturalWidth >= 60) {
+      img.classList.add('loaded');
+      return;
+    }
+    const next = Number(img.dataset['cover'] ?? 0) + 1;
+    if (next < covers.length) {
+      img.dataset['cover'] = String(next);
+      img.src = covers[next];
+    } else {
+      img.hidden = true;
+    }
+  }
+
+  /** Color de la portada genérica: siempre el mismo para cada libro. */
+  protected coverTone(isbn: string): number {
+    return [...isbn].reduce((sum, digit) => sum + Number(digit), 0) % 6;
+  }
+
+  protected requestCatalogBook(book: LibroCatalogo): void {
     if (!this.loggedUser()) {
       this.isUnauthenticatedOrderModalOpen.set(true);
       return;
     }
-
-    if (this.requestedBooks()[book.idProducto]) {
+    if (this.requestedBooks()[book.isbn]) {
       return; // doble clic
     }
-
     this.requestMessage.set('');
     this.error.set('');
-    this.setRequestedBook(book, 'Enviando…');
-    const clienteId = this.loggedUser()!.idUsuario;
+    this.markRequested(book.isbn, 'Enviando…');
     this.http.post<Pedido>(`${API}/pedidos/libros`, {
-      idCliente: clienteId,
-      idProducto: book.idProducto,
+      idCliente: this.loggedUser()!.idUsuario,
+      isbn: book.isbn,
+      titulo: book.titulo,
     }).subscribe({
       next: (order) => {
         this.pedidos.update((orders) => [order, ...orders]);
-        this.requestMessage.set(`Hemos recibido tu pedido de «${book.nombre}».`);
-        this.setRequestedBook(book, 'Pedido ✓');
-        window.setTimeout(() => this.setRequestedBook(book, ''), 3000);
+        this.requestMessage.set(`Hemos recibido tu pedido de «${book.titulo}».`);
+        this.markRequested(book.isbn, 'Pedido ✓');
+        window.setTimeout(() => this.markRequested(book.isbn, ''), 3000);
       },
       error: (error) => {
-        this.setRequestedBook(book, '');
+        this.markRequested(book.isbn, '');
         this.error.set(this.serverMessage(error, 'No se ha podido registrar el pedido. Inténtalo de nuevo.'));
       },
     });
   }
 
-  private setRequestedBook(book: Producto, text: string): void {
-    this.requestedBooks.update((books) => ({ ...books, [book.idProducto]: text }));
+  private markRequested(key: string, text: string): void {
+    this.requestedBooks.update((books) => ({ ...books, [key]: text }));
   }
 
   protected closeUnauthenticatedOrderModal(): void {
@@ -890,12 +1017,6 @@ export class App implements OnDestroy {
   protected goToLoginFromOrderModal(): void {
     this.closeUnauthenticatedOrderModal();
     this.openLogin('libros');
-  }
-
-  protected coverUrl(book: Producto): string {
-    return book.isbn
-      ? `https://covers.openlibrary.org/b/isbn/${book.isbn}-M.jpg`
-      : '';
   }
 
   /** Hay archivos enviándose: bloquea los botones para no duplicar pedidos. */
