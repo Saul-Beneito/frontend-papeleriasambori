@@ -248,7 +248,8 @@ export class App implements OnDestroy {
       this.heroCarouselTimer = window.setInterval(() => this.nextHeroSlide(), 5000);
       window.addEventListener('beforeinstallprompt', this.handleBeforeInstallPrompt);
       window.addEventListener('appinstalled', this.handleAppInstalled);
-      this.installButtonVisible.set(!window.matchMedia('(display-mode: standalone)').matches);
+      // matchMedia falta en algunos navegadores antiguos y en el entorno de pruebas.
+      this.installButtonVisible.set(!window.matchMedia?.('(display-mode: standalone)').matches);
       window.addEventListener('popstate', this.handlePopState);
       this.adminRefreshTimer = window.setInterval(() => this.refreshAdminOrders(), ADMIN_REFRESH_MS);
       this.sessionExpiredSubscription = this.sessionExpired.detected.subscribe(() => this.handleSessionExpired());
