@@ -118,7 +118,7 @@ type Pagina = 'inicio' | 'libros' | 'fotocopias' | 'fotos' | 'privacidad'
 const API = `${API_URL}/api`;
 
 /** Máximo por archivo; el servidor rechaza los que lo superan. */
-const MAX_FILE_MB = 50;
+const MAX_FILE_MB = 30;
 
 /** Cada cuánto busca pedidos nuevos el panel. */
 const ADMIN_REFRESH_MS = 30_000;
