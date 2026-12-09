@@ -1,0 +1,5 @@
+# El texto se guarda con LF para que Prettier dé el mismo resultado en Windows y en el runner de Linux.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary

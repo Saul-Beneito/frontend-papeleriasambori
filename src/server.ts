@@ -40,8 +40,16 @@ const backendUrl = new URL(process.env['BACKEND_URL'] || 'http://localhost:8080'
 const proxySecret = process.env['PROXY_SECRETO'] || '';
 
 // Cabeceras de la conexión entre dos puntos: no se reenvían.
-const HOP_BY_HOP = ['connection', 'keep-alive', 'proxy-authorization', 'proxy-authenticate', 'te', 'trailer',
-  'transfer-encoding', 'upgrade'];
+const HOP_BY_HOP = [
+  'connection',
+  'keep-alive',
+  'proxy-authorization',
+  'proxy-authenticate',
+  'te',
+  'trailer',
+  'transfer-encoding',
+  'upgrade',
+];
 
 app.use('/api', (req, res) => {
   // Solo la ruta y la consulta. Si alguien manda una dirección completa («GET http://otro/api/...»),
@@ -52,12 +60,18 @@ app.use('/api', (req, res) => {
     res.status(404).end();
     return;
   }
-  const headers: Record<string, string | string[] | undefined> = { ...req.headers, host: target.host };
+  const headers: Record<string, string | string[] | undefined> = {
+    ...req.headers,
+    host: target.host,
+  };
   for (const name of [...HOP_BY_HOP, 'origin', 'x-proxy-secreto', 'x-cliente-ip']) {
     delete headers[name]; // origin: para el navegador es la misma web
   }
   // Google añade al final la IP real; las anteriores las puede poner cualquiera.
-  const forwarded = String(req.headers['x-forwarded-for'] ?? '').split(',').pop()?.trim();
+  const forwarded = String(req.headers['x-forwarded-for'] ?? '')
+    .split(',')
+    .pop()
+    ?.trim();
   if (proxySecret) {
     headers['x-proxy-secreto'] = proxySecret;
     headers['x-cliente-ip'] = forwarded || req.socket.remoteAddress || '';
@@ -110,9 +124,7 @@ app.use(
 app.use((req, res, next) => {
   angularApp
     .handle(req)
-    .then((response) =>
-      response ? writeResponseToNodeResponse(response, res) : next(),
-    )
+    .then((response) => (response ? writeResponseToNodeResponse(response, res) : next()))
     .catch(next);
 });
 

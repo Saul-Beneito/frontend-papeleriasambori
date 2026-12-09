@@ -1,23 +1,29 @@
 <!doctype html>
 <html lang="es">
-<head>
-  <meta charset="utf-8">
-  <title>Papelería Sambori</title>
-  <base href="/">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#292725">
-  <meta name="description" content="Papelería Sambori: libros, productos y servicios de impresión.">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" type="image/x-icon" href="favicon.ico">
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <meta name="apple-mobile-web-app-title" content="Sambori">
-  <script>
-    // El navegador avisa de que se puede instalar nada más cargar, a veces antes que Angular:
-    // se guarda el aviso para que el botón «Instalar» lo use después.
-    addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__avisoInstalar = e; });
-  </script>
-</head>
-<body>
-  <app-root></app-root>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <title>Papelería Sambori</title>
+    <base href="/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#292725" />
+    <meta
+      name="description"
+      content="Papelería Sambori: libros, productos y servicios de impresión."
+    />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="Sambori" />
+    <script>
+      // El navegador avisa de que se puede instalar nada más cargar, a veces antes que Angular:
+      // se guarda el aviso para que el botón «Instalar» lo use después.
+      addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        window.__avisoInstalar = e;
+      });
+    </script>
+  </head>
+  <body>
+    <app-root></app-root>
+  </body>
 </html>

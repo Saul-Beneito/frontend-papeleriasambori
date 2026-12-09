@@ -36,11 +36,20 @@ interface PaginaCatalogo {
 }
 
 const IDIOMAS: Record<string, string> = {
-  es: 'Español', en: 'Inglés', fr: 'Francés', de: 'Alemán', it: 'Italiano', otro: 'Otros idiomas',
+  es: 'Español',
+  en: 'Inglés',
+  fr: 'Francés',
+  de: 'Alemán',
+  it: 'Italiano',
+  otro: 'Otros idiomas',
 };
 
 const PRECIOS: Record<string, [number | null, number | null]> = {
-  '': [null, null], 'hasta-10': [null, 10], '10-20': [10, 20], '20-30': [20, 30], 'mas-30': [30, null],
+  '': [null, null],
+  'hasta-10': [null, 10],
+  '10-20': [10, 20],
+  '20-30': [20, 30],
+  'mas-30': [30, null],
 };
 
 interface Usuario {
@@ -112,8 +121,8 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 /** Pantallas de la aplicación. Solo hay una visible a la vez. */
-type Pagina = 'inicio' | 'libros' | 'fotocopias' | 'fotos'
-  | 'pedidos' | 'cuenta' | 'login' | 'admin';
+type Pagina =
+  'inicio' | 'libros' | 'fotocopias' | 'fotos' | 'pedidos' | 'cuenta' | 'login' | 'admin';
 
 const API = `${API_URL}/api`;
 
@@ -162,18 +171,23 @@ export class App implements OnDestroy {
   protected readonly isUnauthenticatedOrderModalOpen = signal(false);
   protected readonly pedidos = signal<Pedido[]>([]);
   protected readonly customerOrders = computed(() =>
-    this.pedidos().filter((pedido) => pedido.estado.toUpperCase() !== 'CANCELADO')
+    this.pedidos().filter((pedido) => pedido.estado.toUpperCase() !== 'CANCELADO'),
   );
   /** Lo que el cliente tiene por pagar: sus pedidos sin cancelar ni entregar. */
-  protected readonly cartTotal = computed(() => this.customerOrders()
-    .filter((pedido) => pedido.estado.toUpperCase() !== 'ENTREGADO')
-    .reduce((total, pedido) => total + pedido.montoTotal, 0)
+  protected readonly cartTotal = computed(() =>
+    this.customerOrders()
+      .filter((pedido) => pedido.estado.toUpperCase() !== 'ENTREGADO')
+      .reduce((total, pedido) => total + pedido.montoTotal, 0),
   );
   protected readonly hasCustomerOrders = computed(() => this.customerOrders().length > 0);
   protected readonly userNames = signal<Record<number, string>>({});
-  protected readonly adminTab = signal<'books' | 'pending' | 'completed' | 'users' | 'blocked'>('pending');
+  protected readonly adminTab = signal<'books' | 'pending' | 'completed' | 'users' | 'blocked'>(
+    'pending',
+  );
   protected readonly usuarios = signal<Usuario[]>([]);
-  protected readonly blockedUsers = computed(() => this.usuarios().filter((usuario) => usuario.bloqueado));
+  protected readonly blockedUsers = computed(() =>
+    this.usuarios().filter((usuario) => usuario.bloqueado),
+  );
   protected readonly orderSearch = signal('');
   /** Pedidos que han entrado con el panel abierto. */
   protected readonly newOrders = signal(0);
@@ -181,10 +195,10 @@ export class App implements OnDestroy {
   /** Libro que se está editando; si no hay ninguno, el formulario añade uno nuevo. */
   protected readonly editingBook = signal<Producto | null>(null);
   protected readonly pendingOrders = computed(() =>
-    this.pedidos().filter((pedido) => !ESTADOS_ACABADOS.includes(pedido.estado.toUpperCase()))
+    this.pedidos().filter((pedido) => !ESTADOS_ACABADOS.includes(pedido.estado.toUpperCase())),
   );
   protected readonly completedOrders = computed(() =>
-    this.pedidos().filter((pedido) => ESTADOS_ACABADOS.includes(pedido.estado.toUpperCase()))
+    this.pedidos().filter((pedido) => ESTADOS_ACABADOS.includes(pedido.estado.toUpperCase())),
   );
   protected readonly visibleOrders = computed(() => {
     const orders = this.adminTab() === 'pending' ? this.pendingOrders() : this.completedOrders();
@@ -192,7 +206,9 @@ export class App implements OnDestroy {
     if (!search) {
       return orders;
     }
-    return orders.filter((pedido) => this.customerName(pedido).toLocaleLowerCase().includes(search));
+    return orders.filter((pedido) =>
+      this.customerName(pedido).toLocaleLowerCase().includes(search),
+    );
   });
   protected readonly loggedUser = signal<Usuario | null>(null);
   protected readonly loginIdentifier = signal('');
@@ -203,7 +219,11 @@ export class App implements OnDestroy {
   protected readonly registerMessage = signal('');
   protected readonly emailVerificationCode = signal('');
   protected readonly pendingVerificationEmail = signal('');
-  protected readonly registerData = signal<RegistroCliente>({ nombre: '', email: '', password: '' });
+  protected readonly registerData = signal<RegistroCliente>({
+    nombre: '',
+    email: '',
+    password: '',
+  });
   protected readonly adminMessage = signal('');
   protected readonly adminError = signal('');
   protected readonly newBook = signal(LIBRO_VACIO);
@@ -221,8 +241,11 @@ export class App implements OnDestroy {
   protected readonly catalogOrder = signal('titulo');
   protected readonly languages = Object.entries(IDIOMAS);
   protected readonly priceOptions = [
-    ['', 'Cualquiera'], ['hasta-10', 'Hasta 10 €'], ['10-20', 'De 10 a 20 €'],
-    ['20-30', 'De 20 a 30 €'], ['mas-30', 'Más de 30 €'],
+    ['', 'Cualquiera'],
+    ['hasta-10', 'Hasta 10 €'],
+    ['10-20', 'De 10 a 20 €'],
+    ['20-30', 'De 20 a 30 €'],
+    ['mas-30', 'Más de 30 €'],
   ];
   protected readonly catalogPages = computed(() => {
     const catalog = this.catalog();
@@ -232,7 +255,9 @@ export class App implements OnDestroy {
     const { pagina, totalPaginas } = catalog;
     // la última página no se muestra: con millones de libros no sirve de nada
     const pages = new Set([1, pagina - 1, pagina, pagina + 1]);
-    const sorted = [...pages].filter((page) => page >= 1 && page <= totalPaginas).sort((a, b) => a - b);
+    const sorted = [...pages]
+      .filter((page) => page >= 1 && page <= totalPaginas)
+      .sort((a, b) => a - b);
     // null = hueco «…» entre números no seguidos
     return sorted.flatMap((page, i) => (i > 0 && page - sorted[i - 1] > 1 ? [null, page] : [page]));
   });
@@ -251,8 +276,13 @@ export class App implements OnDestroy {
       // matchMedia falta en algunos navegadores antiguos y en el entorno de pruebas.
       this.installButtonVisible.set(!window.matchMedia?.('(display-mode: standalone)').matches);
       window.addEventListener('popstate', this.handlePopState);
-      this.adminRefreshTimer = window.setInterval(() => this.refreshAdminOrders(), ADMIN_REFRESH_MS);
-      this.sessionExpiredSubscription = this.sessionExpired.detected.subscribe(() => this.handleSessionExpired());
+      this.adminRefreshTimer = window.setInterval(
+        () => this.refreshAdminOrders(),
+        ADMIN_REFRESH_MS,
+      );
+      this.sessionExpiredSubscription = this.sessionExpired.detected.subscribe(() =>
+        this.handleSessionExpired(),
+      );
       this.restoreAuthenticatedUser();
     }
   }
@@ -272,7 +302,8 @@ export class App implements OnDestroy {
 
   protected async installPwa(): Promise<void> {
     // index.html guarda el aviso de instalación si llegó antes de que arrancara Angular.
-    const avisoTemprano = (window as { __avisoInstalar?: BeforeInstallPromptEvent }).__avisoInstalar;
+    const avisoTemprano = (window as { __avisoInstalar?: BeforeInstallPromptEvent })
+      .__avisoInstalar;
     const installPrompt = this.deferredInstallPrompt ?? avisoTemprano ?? null;
     if (!installPrompt) {
       window.alert(this.instruccionesInstalar());
@@ -293,17 +324,24 @@ export class App implements OnDestroy {
   /** Pasos a mano para los navegadores que no instalan con un botón (iPhone, Firefox...). */
   private instruccionesInstalar(): string {
     const agente = navigator.userAgent;
-    if (/iPhone|iPad|iPod/.test(agente) || (/Macintosh/.test(agente) && navigator.maxTouchPoints > 1)) {
-      return 'Para instalar la aplicación en el iPhone o iPad:\n\n'
-        + '1. Pulsa el botón Compartir (el cuadrado con una flecha hacia arriba), abajo en Safari.\n'
-        + '2. Elige «Añadir a pantalla de inicio».\n'
-        + '3. Pulsa «Añadir».';
+    if (
+      /iPhone|iPad|iPod/.test(agente) ||
+      (/Macintosh/.test(agente) && navigator.maxTouchPoints > 1)
+    ) {
+      return (
+        'Para instalar la aplicación en el iPhone o iPad:\n\n' +
+        '1. Pulsa el botón Compartir (el cuadrado con una flecha hacia arriba), abajo en Safari.\n' +
+        '2. Elige «Añadir a pantalla de inicio».\n' +
+        '3. Pulsa «Añadir».'
+      );
     }
     if (/Firefox/.test(agente)) {
       return 'Firefox no instala aplicaciones web. Abre esta página con Chrome o Edge y pulsa de nuevo «Instalar».';
     }
-    return 'Si ya tienes la aplicación instalada, búscala entre tus aplicaciones.\n\n'
-      + 'Si no, abre el menú del navegador (los tres puntos ⋮) y elige «Instalar aplicación» o «Añadir a pantalla de inicio».';
+    return (
+      'Si ya tienes la aplicación instalada, búscala entre tus aplicaciones.\n\n' +
+      'Si no, abre el menú del navegador (los tres puntos ⋮) y elige «Instalar aplicación» o «Añadir a pantalla de inicio».'
+    );
   }
 
   protected nextHeroSlide(): void {
@@ -336,14 +374,29 @@ export class App implements OnDestroy {
   private openFromUrl(): void {
     this.followingUrl = true;
     switch (window.location.hash.slice(1)) {
-      case 'libros': this.openBooks(); break;
-      case 'fotocopias': this.openCopies(); break;
-      case 'fotos': this.openPhotos(); break;
-      case 'pedidos': this.openCart(); break;
-      case 'cuenta': this.openAccount(); break;
-      case 'login': this.loggedUser() ? this.goHome() : this.openLogin(); break;
-      case 'admin': this.loggedUser()?.rol === 'ADMIN' ? this.openAdmin() : this.goHome(); break;
-      default: this.goHome();
+      case 'libros':
+        this.openBooks();
+        break;
+      case 'fotocopias':
+        this.openCopies();
+        break;
+      case 'fotos':
+        this.openPhotos();
+        break;
+      case 'pedidos':
+        this.openCart();
+        break;
+      case 'cuenta':
+        this.openAccount();
+        break;
+      case 'login':
+        this.loggedUser() ? this.goHome() : this.openLogin();
+        break;
+      case 'admin':
+        this.loggedUser()?.rol === 'ADMIN' ? this.openAdmin() : this.goHome();
+        break;
+      default:
+        this.goHome();
     }
     this.followingUrl = false;
   }
@@ -370,19 +423,18 @@ export class App implements OnDestroy {
     this.cartError.set('');
     this.cartLoading.set(true);
     this.showPage('pedidos');
-    this.http.get<Pedido[]>(`${API}/pedidos/cliente/${user.idUsuario}`)
-      .subscribe({
-        next: (orders) => {
-          if (this.page() !== 'admin') {
-            this.setOrders(orders, user);
-          }
-          this.cartLoading.set(false);
-        },
-        error: () => {
-          this.cartError.set('No se han podido cargar tus pedidos.');
-          this.cartLoading.set(false);
-        },
-      });
+    this.http.get<Pedido[]>(`${API}/pedidos/cliente/${user.idUsuario}`).subscribe({
+      next: (orders) => {
+        if (this.page() !== 'admin') {
+          this.setOrders(orders, user);
+        }
+        this.cartLoading.set(false);
+      },
+      error: () => {
+        this.cartError.set('No se han podido cargar tus pedidos.');
+        this.cartLoading.set(false);
+      },
+    });
   }
 
   protected openAccount(): void {
@@ -415,23 +467,31 @@ export class App implements OnDestroy {
       return;
     }
 
-    this.http.put<Usuario>(`${API}/usuarios/${user.idUsuario}`, {
-      nombre: data.nombre.trim(),
-      email: data.email.trim(),
-      password: data.password,
-      passwordActual: data.passwordActual,
-    }).subscribe({
-      next: (updatedUser) => {
-        this.loggedUser.set(updatedUser);
-        this.accountData.set({ ...CUENTA_VACIA, nombre: updatedUser.nombre, email: updatedUser.email });
-        this.accountMessage.set(data.password
-          ? 'Tus datos se han actualizado y se ha cerrado la sesión en los demás dispositivos.'
-          : 'Tus datos se han actualizado correctamente.');
-      },
-      error: (error) => {
-        this.accountError.set(this.serverMessage(error, 'No se han podido guardar tus datos.'));
-      },
-    });
+    this.http
+      .put<Usuario>(`${API}/usuarios/${user.idUsuario}`, {
+        nombre: data.nombre.trim(),
+        email: data.email.trim(),
+        password: data.password,
+        passwordActual: data.passwordActual,
+      })
+      .subscribe({
+        next: (updatedUser) => {
+          this.loggedUser.set(updatedUser);
+          this.accountData.set({
+            ...CUENTA_VACIA,
+            nombre: updatedUser.nombre,
+            email: updatedUser.email,
+          });
+          this.accountMessage.set(
+            data.password
+              ? 'Tus datos se han actualizado y se ha cerrado la sesión en los demás dispositivos.'
+              : 'Tus datos se han actualizado correctamente.',
+          );
+        },
+        error: (error) => {
+          this.accountError.set(this.serverMessage(error, 'No se han podido guardar tus datos.'));
+        },
+      });
   }
 
   protected openRegister(): void {
@@ -459,60 +519,74 @@ export class App implements OnDestroy {
     }
 
     this.registering.set(true);
-    this.http.post<Usuario>(`${API}/usuarios`, {
-      nombre: data.nombre.trim(),
-      email: data.email.trim(),
-      password: data.password,
-      rol: 'CLIENTE',
-    }).subscribe({
-      next: () => {
-        this.registering.set(false);
-        this.loginIdentifier.set(data.email.trim());
-        this.loginPassword.set('');
-        this.pendingVerificationEmail.set(data.email.trim());
-        this.emailVerificationCode.set('');
-        this.registerData.set({ nombre: '', email: '', password: '' });
-      },
-      error: (error) => {
-        this.registering.set(false);
-        this.registerError.set(error.status === 409
-          ? error.error === 'El nombre de usuario ya se encuentra registrado'
-            ? 'El nombre de usuario ya se encuentra registrado.'
-            : 'El email ya se encuentra registrado.'
-          : error.status === 503
-            ? 'No se pudo enviar el correo de verificación. Comprueba la configuración SMTP.'
-          : this.serverMessage(error, 'No se ha podido crear la cuenta. Inténtalo de nuevo.'));
-      },
-    });
+    this.http
+      .post<Usuario>(`${API}/usuarios`, {
+        nombre: data.nombre.trim(),
+        email: data.email.trim(),
+        password: data.password,
+        rol: 'CLIENTE',
+      })
+      .subscribe({
+        next: () => {
+          this.registering.set(false);
+          this.loginIdentifier.set(data.email.trim());
+          this.loginPassword.set('');
+          this.pendingVerificationEmail.set(data.email.trim());
+          this.emailVerificationCode.set('');
+          this.registerData.set({ nombre: '', email: '', password: '' });
+        },
+        error: (error) => {
+          this.registering.set(false);
+          this.registerError.set(
+            error.status === 409
+              ? error.error === 'El nombre de usuario ya se encuentra registrado'
+                ? 'El nombre de usuario ya se encuentra registrado.'
+                : 'El email ya se encuentra registrado.'
+              : error.status === 503
+                ? 'No se pudo enviar el correo de verificación. Comprueba la configuración SMTP.'
+                : this.serverMessage(error, 'No se ha podido crear la cuenta. Inténtalo de nuevo.'),
+          );
+        },
+      });
   }
 
   protected verifyEmail(): void {
     this.registerError.set('');
     this.registerMessage.set('');
-    this.http.post(`${API}/usuarios/verificar-email`, {
-      email: this.pendingVerificationEmail(),
-      codigo: this.emailVerificationCode().trim(),
-    }, { responseType: 'text' }).subscribe({ // el servidor responde con un texto, no con JSON
-      next: () => {
-        this.pendingVerificationEmail.set('');
-        this.emailVerificationCode.set('');
-        this.registerMessage.set('Correo verificado correctamente. Ya puedes iniciar sesión.');
-        this.isRegistering.set(false);
-      },
-      error: () => this.registerError.set('El código no es válido o ha caducado.'),
-    });
+    this.http
+      .post(
+        `${API}/usuarios/verificar-email`,
+        {
+          email: this.pendingVerificationEmail(),
+          codigo: this.emailVerificationCode().trim(),
+        },
+        { responseType: 'text' },
+      )
+      .subscribe({
+        // el servidor responde con un texto, no con JSON
+        next: () => {
+          this.pendingVerificationEmail.set('');
+          this.emailVerificationCode.set('');
+          this.registerMessage.set('Correo verificado correctamente. Ya puedes iniciar sesión.');
+          this.isRegistering.set(false);
+        },
+        error: () => this.registerError.set('El código no es válido o ha caducado.'),
+      });
   }
 
   protected resendCode(): void {
     this.registerError.set('');
     this.registerMessage.set('');
-    this.http.post<void>(`${API}/usuarios/reenviar-codigo`, { email: this.pendingVerificationEmail() }).subscribe({
-      next: () => {
-        this.emailVerificationCode.set('');
-        this.registerMessage.set('Te hemos enviado un código nuevo.');
-      },
-      error: (error) => this.registerError.set(this.serverMessage(error, 'No se ha podido enviar el código.')),
-    });
+    this.http
+      .post<void>(`${API}/usuarios/reenviar-codigo`, { email: this.pendingVerificationEmail() })
+      .subscribe({
+        next: () => {
+          this.emailVerificationCode.set('');
+          this.registerMessage.set('Te hemos enviado un código nuevo.');
+        },
+        error: (error) =>
+          this.registerError.set(this.serverMessage(error, 'No se ha podido enviar el código.')),
+      });
   }
 
   /** Deja la verificación a medias para usar otra cuenta; se puede retomar iniciando sesión. */
@@ -524,46 +598,61 @@ export class App implements OnDestroy {
 
   protected login(): void {
     this.loginError.set('');
-    this.http.post<Usuario>(`${API}/usuarios/login`, {
-      email: this.loginIdentifier().trim(),
-      password: this.loginPassword(),
-    }).subscribe({
-      next: (user) => {
-        this.loggedUser.set(user);
-        this.loginPassword.set('');
-        this.registerMessage.set('');
-        if (user.rol === 'ADMIN') {
-          this.openAdmin();
-        } else {
-          this.loadCustomerOrders();
-          this.openAfterLogin();
-        }
-      },
-      error: (error: HttpErrorResponse) => {
-        const pendingEmail = error.status === 403 ? error.error?.emailSinVerificar : null;
-        if (pendingEmail) {
+    this.http
+      .post<Usuario>(`${API}/usuarios/login`, {
+        email: this.loginIdentifier().trim(),
+        password: this.loginPassword(),
+      })
+      .subscribe({
+        next: (user) => {
+          this.loggedUser.set(user);
           this.loginPassword.set('');
-          this.openRegister();
-          this.pendingVerificationEmail.set(pendingEmail);
-          this.registerMessage.set('Tu correo todavía no está verificado. Escribe el código o pide otro.');
-        } else {
-          this.loginError.set(error.status === 429
-            ? this.serverMessage(error, 'Demasiados intentos. Espera unos minutos.')
-            : error.status === 401
-              ? 'Usuario o contraseña incorrectos.'
-              : 'No se ha podido conectar con la tienda. Inténtalo de nuevo en unos minutos.');
-        }
-      },
-    });
+          this.registerMessage.set('');
+          if (user.rol === 'ADMIN') {
+            this.openAdmin();
+          } else {
+            this.loadCustomerOrders();
+            this.openAfterLogin();
+          }
+        },
+        error: (error: HttpErrorResponse) => {
+          const pendingEmail = error.status === 403 ? error.error?.emailSinVerificar : null;
+          if (pendingEmail) {
+            this.loginPassword.set('');
+            this.openRegister();
+            this.pendingVerificationEmail.set(pendingEmail);
+            this.registerMessage.set(
+              'Tu correo todavía no está verificado. Escribe el código o pide otro.',
+            );
+          } else {
+            this.loginError.set(
+              error.status === 429
+                ? this.serverMessage(error, 'Demasiados intentos. Espera unos minutos.')
+                : error.status === 401
+                  ? 'Usuario o contraseña incorrectos.'
+                  : 'No se ha podido conectar con la tienda. Inténtalo de nuevo en unos minutos.',
+            );
+          }
+        },
+      });
   }
 
   private openAfterLogin(): void {
     switch (this.returnTo) {
-      case 'pedidos': this.openCart(); break;
-      case 'libros': this.openBooks(); break;
-      case 'fotocopias': this.openCopies(); break;
-      case 'fotos': this.openPhotos(); break;
-      default: this.goHome();
+      case 'pedidos':
+        this.openCart();
+        break;
+      case 'libros':
+        this.openBooks();
+        break;
+      case 'fotocopias':
+        this.openCopies();
+        break;
+      case 'fotos':
+        this.openPhotos();
+        break;
+      default:
+        this.goHome();
     }
     this.returnTo = 'inicio';
   }
@@ -599,11 +688,28 @@ export class App implements OnDestroy {
     this.copyFiles.set([]);
     this.photoFiles.set([]);
     for (const texto of [
-      this.loginIdentifier, this.loginPassword, this.loginError, this.registerError, this.registerMessage,
-      this.pendingVerificationEmail, this.emailVerificationCode, this.accountError, this.accountMessage,
-      this.requestMessage, this.cartError, this.error, this.adminMessage, this.adminError,
-      this.copySelectedPages, this.copyNotes, this.copySubmitMessage, this.copySubmitError, this.copyFormatError,
-      this.photoSubmitMessage, this.photoSubmitError, this.photoFormatError,
+      this.loginIdentifier,
+      this.loginPassword,
+      this.loginError,
+      this.registerError,
+      this.registerMessage,
+      this.pendingVerificationEmail,
+      this.emailVerificationCode,
+      this.accountError,
+      this.accountMessage,
+      this.requestMessage,
+      this.cartError,
+      this.error,
+      this.adminMessage,
+      this.adminError,
+      this.copySelectedPages,
+      this.copyNotes,
+      this.copySubmitMessage,
+      this.copySubmitError,
+      this.copyFormatError,
+      this.photoSubmitMessage,
+      this.photoSubmitError,
+      this.photoFormatError,
     ]) {
       texto.set('');
     }
@@ -616,7 +722,11 @@ export class App implements OnDestroy {
     this.http.get<Usuario>(`${API}/usuarios/me`).subscribe({
       next: (user) => {
         this.loggedUser.set(user);
-        if (user.rol === 'ADMIN' && ['', '#admin'].includes(window.location.hash) && this.page() === 'inicio') {
+        if (
+          user.rol === 'ADMIN' &&
+          ['', '#admin'].includes(window.location.hash) &&
+          this.page() === 'inicio'
+        ) {
           this.openAdmin();
           return;
         }
@@ -705,7 +815,9 @@ export class App implements OnDestroy {
     this.http.get<Usuario[]>(`${API}/usuarios`).subscribe({
       next: (usuarios) => {
         this.usuarios.set(usuarios.filter((usuario) => usuario.rol.toUpperCase() !== 'ADMIN'));
-        this.userNames.set(Object.fromEntries(usuarios.map((usuario) => [usuario.idUsuario, usuario.nombre])));
+        this.userNames.set(
+          Object.fromEntries(usuarios.map((usuario) => [usuario.idUsuario, usuario.nombre])),
+        );
       },
       error: () => this.adminError.set('No se han podido cargar los usuarios registrados.'),
     });
@@ -713,14 +825,17 @@ export class App implements OnDestroy {
 
   protected toggleUserBlock(usuario: Usuario): void {
     this.adminError.set('');
-    this.http.patch<Usuario>(`${API}/usuarios/${usuario.idUsuario}/bloqueo`, {
-      bloqueado: !usuario.bloqueado,
-    }).subscribe({
-      next: (updatedUser) => this.usuarios.update((users) => users.map((user) =>
-        user.idUsuario === updatedUser.idUsuario ? updatedUser : user
-      )),
-      error: () => this.adminError.set('No se ha podido actualizar el acceso del usuario.'),
-    });
+    this.http
+      .patch<Usuario>(`${API}/usuarios/${usuario.idUsuario}/bloqueo`, {
+        bloqueado: !usuario.bloqueado,
+      })
+      .subscribe({
+        next: (updatedUser) =>
+          this.usuarios.update((users) =>
+            users.map((user) => (user.idUsuario === updatedUser.idUsuario ? updatedUser : user)),
+          ),
+        error: () => this.adminError.set('No se ha podido actualizar el acceso del usuario.'),
+      });
   }
 
   protected customerName(pedido: Pedido): string {
@@ -738,9 +853,14 @@ export class App implements OnDestroy {
   }
 
   /** JSON de detalles de cada pedido, parseado una sola vez cada vez que cambia la lista. */
-  private readonly parsedOrderDetails = computed(() => new Map(
-    this.pedidos().map((pedido) => [pedido.idPedido, this.parseDetails(pedido.detallesPedido)] as const)
-  ));
+  private readonly parsedOrderDetails = computed(
+    () =>
+      new Map(
+        this.pedidos().map(
+          (pedido) => [pedido.idPedido, this.parseDetails(pedido.detallesPedido)] as const,
+        ),
+      ),
+  );
 
   protected orderDetails(pedido: Pedido): DetallesPedido {
     return this.parsedOrderDetails().get(pedido.idPedido) ?? {};
@@ -756,16 +876,20 @@ export class App implements OnDestroy {
 
   /** LISTO: se avisa al cliente por correo. ENTREGADO: ya lo ha recogido y pagado. */
   protected markOrder(pedido: Pedido, nuevoEstado: 'LISTO' | 'ENTREGADO'): void {
-    if (nuevoEstado === 'LISTO' && !window.confirm(
-      `¿Está terminado el pedido #${pedido.idPedido}? Se avisará al cliente por correo y se borrará su archivo.`)) {
+    if (
+      nuevoEstado === 'LISTO' &&
+      !window.confirm(
+        `¿Está terminado el pedido #${pedido.idPedido}? Se avisará al cliente por correo y se borrará su archivo.`,
+      )
+    ) {
       return;
     }
     this.adminError.set('');
     this.http.patch<Pedido>(`${API}/pedidos/${pedido.idPedido}/estado`, { nuevoEstado }).subscribe({
       next: (updatedOrder) => {
-        this.pedidos.update((orders) => orders.map((order) =>
-          order.idPedido === updatedOrder.idPedido ? updatedOrder : order
-        ));
+        this.pedidos.update((orders) =>
+          orders.map((order) => (order.idPedido === updatedOrder.idPedido ? updatedOrder : order)),
+        );
       },
       error: () => this.adminError.set('No se ha podido cambiar el estado del pedido.'),
     });
@@ -776,26 +900,37 @@ export class App implements OnDestroy {
   }
 
   protected cancelOrder(pedido: Pedido): void {
-    if (!window.confirm(`¿Seguro que quieres cancelar el pedido #${pedido.idPedido}? No se puede deshacer.`)) {
+    if (
+      !window.confirm(
+        `¿Seguro que quieres cancelar el pedido #${pedido.idPedido}? No se puede deshacer.`,
+      )
+    ) {
       return;
     }
     this.cartError.set('');
-    this.http.patch<Pedido>(`${API}/pedidos/${pedido.idPedido}/estado`, {
-      nuevoEstado: 'CANCELADO',
-    }).subscribe({
-      next: (updatedOrder) => {
-        this.pedidos.update((orders) => orders.map((order) =>
-          order.idPedido === updatedOrder.idPedido ? updatedOrder : order
-        ));
-      },
-      error: () => this.cartError.set('No se ha podido cancelar el pedido.'),
-    });
+    this.http
+      .patch<Pedido>(`${API}/pedidos/${pedido.idPedido}/estado`, {
+        nuevoEstado: 'CANCELADO',
+      })
+      .subscribe({
+        next: (updatedOrder) => {
+          this.pedidos.update((orders) =>
+            orders.map((order) =>
+              order.idPedido === updatedOrder.idPedido ? updatedOrder : order,
+            ),
+          );
+        },
+        error: () => this.cartError.set('No se ha podido cancelar el pedido.'),
+      });
   }
 
   protected removeCancelledOrder(pedido: Pedido): void {
     this.adminError.set('');
     this.http.delete<void>(`${API}/pedidos/${pedido.idPedido}`).subscribe({
-      next: () => this.pedidos.update((orders) => orders.filter((order) => order.idPedido !== pedido.idPedido)),
+      next: () =>
+        this.pedidos.update((orders) =>
+          orders.filter((order) => order.idPedido !== pedido.idPedido),
+        ),
       error: () => this.adminError.set('No se ha podido quitar el pedido cancelado.'),
     });
   }
@@ -828,7 +963,9 @@ export class App implements OnDestroy {
     request.subscribe({
       next: () => {
         this.savingBook.set(false);
-        this.adminMessage.set(editing ? 'Libro modificado correctamente.' : 'Libro añadido correctamente al catálogo.');
+        this.adminMessage.set(
+          editing ? 'Libro modificado correctamente.' : 'Libro añadido correctamente al catálogo.',
+        );
         this.cancelBookEdit();
         this.loadAdminBooks();
       },
@@ -873,7 +1010,8 @@ export class App implements OnDestroy {
         }
         this.loadAdminBooks();
       },
-      error: (error) => this.adminError.set(this.serverMessage(error, 'No se ha podido borrar el libro.')),
+      error: (error) =>
+        this.adminError.set(this.serverMessage(error, 'No se ha podido borrar el libro.')),
     });
   }
 
@@ -933,7 +1071,9 @@ export class App implements OnDestroy {
         this.loading.set(false);
       },
       error: () => {
-        this.error.set('No se han podido cargar los libros. Comprueba que el backend esté iniciado.');
+        this.error.set(
+          'No se han podido cargar los libros. Comprueba que el backend esté iniciado.',
+        );
         this.loading.set(false);
       },
     });
@@ -945,7 +1085,9 @@ export class App implements OnDestroy {
       book.editorial ? `Editorial ${book.editorial}` : '',
       book.coleccion && book.coleccion !== book.editorial ? `Colección ${book.coleccion}` : '',
       book.anio ? String(book.anio) : '',
-    ].filter(Boolean).join(' · ');
+    ]
+      .filter(Boolean)
+      .join(' · ');
   }
 
   protected languageName(code: string): string {
@@ -1000,22 +1142,26 @@ export class App implements OnDestroy {
     this.requestMessage.set('');
     this.error.set('');
     this.markRequested(book.isbn, 'Enviando…');
-    this.http.post<Pedido>(`${API}/pedidos/libros`, {
-      idCliente: this.loggedUser()!.idUsuario,
-      isbn: book.isbn,
-      titulo: book.titulo,
-    }).subscribe({
-      next: (order) => {
-        this.pedidos.update((orders) => [order, ...orders]);
-        this.requestMessage.set(`Hemos recibido tu pedido de «${book.titulo}».`);
-        this.markRequested(book.isbn, 'Pedido ✓');
-        window.setTimeout(() => this.markRequested(book.isbn, ''), 3000);
-      },
-      error: (error) => {
-        this.markRequested(book.isbn, '');
-        this.error.set(this.serverMessage(error, 'No se ha podido registrar el pedido. Inténtalo de nuevo.'));
-      },
-    });
+    this.http
+      .post<Pedido>(`${API}/pedidos/libros`, {
+        idCliente: this.loggedUser()!.idUsuario,
+        isbn: book.isbn,
+        titulo: book.titulo,
+      })
+      .subscribe({
+        next: (order) => {
+          this.pedidos.update((orders) => [order, ...orders]);
+          this.requestMessage.set(`Hemos recibido tu pedido de «${book.titulo}».`);
+          this.markRequested(book.isbn, 'Pedido ✓');
+          window.setTimeout(() => this.markRequested(book.isbn, ''), 3000);
+        },
+        error: (error) => {
+          this.markRequested(book.isbn, '');
+          this.error.set(
+            this.serverMessage(error, 'No se ha podido registrar el pedido. Inténtalo de nuevo.'),
+          );
+        },
+      });
   }
 
   private markRequested(key: string, text: string): void {
@@ -1070,35 +1216,33 @@ export class App implements OnDestroy {
 
   protected readonly photoOptionsByType: Record<string, PhotoOption[]> = {
     fotos: [
-      { value: '10x15', label: '10 × 15 cm', price: 0.40 },
-      { value: '15x15', label: '15 × 15 cm', price: 0.70 },
+      { value: '10x15', label: '10 × 15 cm', price: 0.4 },
+      { value: '15x15', label: '15 × 15 cm', price: 0.7 },
       { value: '13x18', label: '13 × 18 cm', price: 0.75 },
       { value: '15x20', label: '15 × 20 cm', price: 0.75 },
     ],
     fotomontaje: [
-      { value: '15x15', label: '15 × 15 cm', price: 1.80 },
-      { value: '15x20', label: '15 × 20 cm', price: 1.80 },
+      { value: '15x15', label: '15 × 15 cm', price: 1.8 },
+      { value: '15x20', label: '15 × 20 cm', price: 1.8 },
     ],
     borde: [
-      { value: '10x15', label: '10 × 15 cm', price: 0.60 },
-      { value: '13x18', label: '13 × 18 cm', price: 0.80 },
-      { value: '15x15', label: '15 × 15 cm', price: 1.00 },
-      { value: '15x20', label: '15 × 20 cm', price: 1.00 },
+      { value: '10x15', label: '10 × 15 cm', price: 0.6 },
+      { value: '13x18', label: '13 × 18 cm', price: 0.8 },
+      { value: '15x15', label: '15 × 15 cm', price: 1.0 },
+      { value: '15x20', label: '15 × 20 cm', price: 1.0 },
     ],
     'calendario-anual': [
-      { value: '13x18', label: '13 × 18 cm', price: 1.00 },
-      { value: '15x20', label: '15 × 20 cm', price: 1.00 },
+      { value: '13x18', label: '13 × 18 cm', price: 1.0 },
+      { value: '15x20', label: '15 × 20 cm', price: 1.0 },
     ],
-    'calendario-mensual': [
-      { value: '15x20', label: '15 × 20 cm', price: 1.00 },
-    ],
+    'calendario-mensual': [{ value: '15x20', label: '15 × 20 cm', price: 1.0 }],
     'mini-prints': [
-      { value: 'mini-5x15', label: '5 × 15 cm', price: 0.60 },
-      { value: 'mini-7.5x15', label: '7,5 × 15 cm', price: 0.60 },
-      { value: 'mini-9-3.3x5', label: 'Nueve de 3,3 × 5 cm', price: 0.60 },
-      { value: 'mini-4-5x7.5', label: 'Cuatro de 5 × 7,5 cm', price: 0.60 },
-      { value: 'mini-2-7.5x10', label: 'Dos de 7,5 × 10 cm', price: 0.60 },
-      { value: 'mini-4-7.5x7.5', label: 'Cuatro de 7,5 × 7,5 cm', price: 1.20 },
+      { value: 'mini-5x15', label: '5 × 15 cm', price: 0.6 },
+      { value: 'mini-7.5x15', label: '7,5 × 15 cm', price: 0.6 },
+      { value: 'mini-9-3.3x5', label: 'Nueve de 3,3 × 5 cm', price: 0.6 },
+      { value: 'mini-4-5x7.5', label: 'Cuatro de 5 × 7,5 cm', price: 0.6 },
+      { value: 'mini-2-7.5x10', label: 'Dos de 7,5 × 10 cm', price: 0.6 },
+      { value: 'mini-4-7.5x7.5', label: 'Cuatro de 7,5 × 7,5 cm', price: 1.2 },
     ],
   };
 
@@ -1116,7 +1260,11 @@ export class App implements OnDestroy {
   }
 
   protected photoSizeLabel(type?: string, size?: string): string {
-    return this.photoOptionsByType[type ?? 'fotos']?.find((option) => option.value === size)?.label ?? size ?? '10 × 15 cm';
+    return (
+      this.photoOptionsByType[type ?? 'fotos']?.find((option) => option.value === size)?.label ??
+      size ??
+      '10 × 15 cm'
+    );
   }
 
   protected handleCopyFileInput(event: Event): void {
@@ -1134,7 +1282,9 @@ export class App implements OnDestroy {
     if (!fileList) return;
     const allowed = ['pdf', 'doc', 'docx', 'odt', 'jpg', 'jpeg', 'png'];
     const incoming = Array.from(fileList);
-    const invalid = incoming.filter((file) => !allowed.includes(file.name.split('.').pop()?.toLowerCase() ?? ''));
+    const invalid = incoming.filter(
+      (file) => !allowed.includes(file.name.split('.').pop()?.toLowerCase() ?? ''),
+    );
     if (invalid.length > 0) {
       this.copyFormatError.set('Solo se aceptan archivos PDF, DOC, DOCX, ODT, JPG y PNG.');
     } else if (this.tooBig(incoming).length > 0) {
@@ -1150,7 +1300,9 @@ export class App implements OnDestroy {
   }
 
   private tooBigMessage(files: File[]): string {
-    return `Cada archivo puede ocupar ${MAX_FILE_MB} MB como máximo: ${this.tooBig(files).map((file) => file.name).join(', ')}.`;
+    return `Cada archivo puede ocupar ${MAX_FILE_MB} MB como máximo: ${this.tooBig(files)
+      .map((file) => file.name)
+      .join(', ')}.`;
   }
 
   protected removeCopyFile(index: number): void {
@@ -1208,19 +1360,24 @@ export class App implements OnDestroy {
     ].join(' · ');
     const notes = this.copyNotes().trim();
 
-    const { sent, errors } = await this.sendOrderPerFile(`${API}/pedidos/fotocopias/upload`, this.copyFiles, {
-      idCliente: String(this.loggedUser()!.idUsuario),
-      tamanoPapel: this.copySize(),
-      gramaje: this.copyPaper(),
-      tipoFotocopia: this.copyColour() === 'color' ? 'Color' : 'Blanco y negro',
-      caras: this.copySides(),
-      encuadernado: this.copyBinding(),
-      paginasSeleccionadas: selectedPages,
-      diapositivasPorPagina: this.copyDocumentType() === 'diapositivas' ? this.slidesPerPage() : '1',
-      numeroCopias: String(Math.max(1, Math.floor(this.copyQuantity()))),
-      plastificado: String(this.copyLaminated()),
-      notas: notes ? `${configuration} · ${notes}` : configuration,
-    });
+    const { sent, errors } = await this.sendOrderPerFile(
+      `${API}/pedidos/fotocopias/upload`,
+      this.copyFiles,
+      {
+        idCliente: String(this.loggedUser()!.idUsuario),
+        tamanoPapel: this.copySize(),
+        gramaje: this.copyPaper(),
+        tipoFotocopia: this.copyColour() === 'color' ? 'Color' : 'Blanco y negro',
+        caras: this.copySides(),
+        encuadernado: this.copyBinding(),
+        paginasSeleccionadas: selectedPages,
+        diapositivasPorPagina:
+          this.copyDocumentType() === 'diapositivas' ? this.slidesPerPage() : '1',
+        numeroCopias: String(Math.max(1, Math.floor(this.copyQuantity()))),
+        plastificado: String(this.copyLaminated()),
+        notas: notes ? `${configuration} · ${notes}` : configuration,
+      },
+    );
     this.copySubmitMessage.set(this.sentMessage(sent));
     this.copySubmitError.set(errors.join(' '));
     if (errors.length === 0) {
@@ -1233,8 +1390,11 @@ export class App implements OnDestroy {
    * Crea un pedido por cada archivo, de uno en uno y con las mismas opciones.
    * Los enviados salen de la lista; los que fallan se quedan para poder reintentarlos.
    */
-  private async sendOrderPerFile(url: string, files: WritableSignal<File[]>, options: Record<string, string>):
-    Promise<{ sent: number; errors: string[] }> {
+  private async sendOrderPerFile(
+    url: string,
+    files: WritableSignal<File[]>,
+    options: Record<string, string>,
+  ): Promise<{ sent: number; errors: string[] }> {
     const errors: string[] = [];
     let sent = 0;
     const userId = this.loggedUser()?.idUsuario;
@@ -1255,7 +1415,9 @@ export class App implements OnDestroy {
         if (this.loggedUser()?.idUsuario !== userId) {
           break;
         }
-        errors.push(`${file.name}: ${this.serverMessage(error, 'No se ha podido enviar la solicitud. Inténtalo de nuevo.')}`);
+        errors.push(
+          `${file.name}: ${this.serverMessage(error, 'No se ha podido enviar la solicitud. Inténtalo de nuevo.')}`,
+        );
       }
     }
     this.uploading.set(false);
@@ -1293,7 +1455,9 @@ export class App implements OnDestroy {
     if (!fileList) return;
     const allowed = ['jpg', 'jpeg', 'png', 'webp'];
     const incoming = Array.from(fileList);
-    const invalid = incoming.filter((file) => !allowed.includes(file.name.split('.').pop()?.toLowerCase() ?? ''));
+    const invalid = incoming.filter(
+      (file) => !allowed.includes(file.name.split('.').pop()?.toLowerCase() ?? ''),
+    );
     if (invalid.length > 0) {
       this.photoFormatError.set('Solo se aceptan fotografías JPG, JPEG, PNG y WEBP.');
     } else if (this.tooBig(incoming).length > 0) {
@@ -1319,12 +1483,16 @@ export class App implements OnDestroy {
 
     this.photoSubmitMessage.set('');
     this.photoSubmitError.set('');
-    const { sent, errors } = await this.sendOrderPerFile(`${API}/pedidos/fotografias/upload`, this.photoFiles, {
-      idCliente: String(this.loggedUser()!.idUsuario),
-      tipoImpresion: this.photoType(),
-      tamano: this.photoSize(),
-      numeroCopias: String(Math.max(1, Math.floor(this.photoQuantity()))),
-    });
+    const { sent, errors } = await this.sendOrderPerFile(
+      `${API}/pedidos/fotografias/upload`,
+      this.photoFiles,
+      {
+        idCliente: String(this.loggedUser()!.idUsuario),
+        tipoImpresion: this.photoType(),
+        tamano: this.photoSize(),
+        numeroCopias: String(Math.max(1, Math.floor(this.photoQuantity()))),
+      },
+    );
     this.photoSubmitMessage.set(this.sentMessage(sent));
     this.photoSubmitError.set(errors.join(' '));
   }
